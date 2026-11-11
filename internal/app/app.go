@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/leethobbit/open-rescue/internal/auth"
+	"github.com/leethobbit/open-rescue/internal/backup"
 	"github.com/leethobbit/open-rescue/internal/library"
 	"github.com/leethobbit/open-rescue/internal/store"
 	"github.com/leethobbit/open-rescue/internal/version"
@@ -30,6 +31,8 @@ type Config struct {
 	SecureCookies bool
 	// DataDir holds uploaded files under DataDir/files.
 	DataDir string
+	// Backups manages database backups; nil disables the Backups page.
+	Backups *backup.Manager
 }
 
 const (
@@ -136,6 +139,10 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /settings/team/{id}/reset", a.require(store.RoleAdmin, a.teamReset))
 	mux.Handle("GET /settings/activity", a.require(store.RoleAdmin, a.activityPage))
 	mux.Handle("GET /about", a.require(store.RoleVolunteer, a.aboutPage))
+	mux.Handle("GET /settings/backups", a.require(store.RoleAdmin, a.backupsPage))
+	mux.Handle("POST /settings/backups", a.require(store.RoleAdmin, a.backupNow))
+	mux.Handle("GET /settings/backups/download/{name}", a.require(store.RoleAdmin, a.backupDownload))
+	mux.Handle("GET /settings/backups/export", a.require(store.RoleAdmin, a.backupExport))
 
 	// M2: species library, traits, locations, setup steps 3-4.
 	mux.Handle("GET /setup/species", a.require(store.RoleAdmin, a.setupSpeciesForm))

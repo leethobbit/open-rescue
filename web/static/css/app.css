@@ -400,3 +400,4 @@ details.card > summary { cursor: pointer; }
 .feed-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .feed-row.is-overdue .mini-thumb { outline: 3px solid var(--warn-soft); }
 .empty-inline { padding: 8px 0; }
+.path { word-break: break-all; background: var(--surface-2); padding: 8px 10px; border-radius: var(--radius-sm); }

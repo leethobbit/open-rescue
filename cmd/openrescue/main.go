@@ -2,15 +2,19 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -18,6 +22,7 @@ import (
 
 	"github.com/leethobbit/open-rescue/internal/app"
 	"github.com/leethobbit/open-rescue/internal/auth"
+	"github.com/leethobbit/open-rescue/internal/backup"
 	"github.com/leethobbit/open-rescue/internal/db"
 	"github.com/leethobbit/open-rescue/internal/library"
 	"github.com/leethobbit/open-rescue/internal/store"
@@ -26,7 +31,13 @@ import (
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "openrescue:", err)
+		fmt.Fprintln(os.Stderr, "\nOpen Rescue stopped:", err)
+		// When double-clicked on Windows the console closes on exit, hiding the
+		// error. Keep it open until the person has read it.
+		if runtime.GOOS == "windows" {
+			fmt.Fprintln(os.Stderr, "\nPress Enter to close this window.")
+			bufio.NewReader(os.Stdin).ReadString('\n')
+		}
 		os.Exit(1)
 	}
 }
@@ -38,16 +49,23 @@ func envOr(key, def string) string {
 	return def
 }
 
-func envBool(key string) bool {
-	v := strings.ToLower(os.Getenv(key))
-	return v == "1" || v == "true" || v == "yes"
+func envBool(key string, def bool) bool {
+	switch strings.ToLower(os.Getenv(key)) {
+	case "1", "true", "yes":
+		return true
+	case "0", "false", "no":
+		return false
+	}
+	return def
 }
 
 func run() error {
 	addr := flag.String("addr", envOr("OPENRESCUE_ADDR", ":8080"), "listen address (env OPENRESCUE_ADDR)")
-	dataDir := flag.String("data", envOr("OPENRESCUE_DATA", "data"), "data directory for the database, files and backups (env OPENRESCUE_DATA)")
-	trustProxy := flag.Bool("trust-proxy", envBool("OPENRESCUE_TRUST_PROXY"), "trust X-Forwarded-* headers from a reverse proxy (env OPENRESCUE_TRUST_PROXY)")
-	secureCookies := flag.Bool("secure-cookies", envBool("OPENRESCUE_SECURE_COOKIES"), "always mark cookies Secure (env OPENRESCUE_SECURE_COOKIES)")
+	dataDir := flag.String("data", envOr("OPENRESCUE_DATA", "data"), "data folder for the database and photos (env OPENRESCUE_DATA)")
+	backupDir := flag.String("backup-dir", envOr("OPENRESCUE_BACKUP_DIR", ""), "folder for daily backups; may be a OneDrive/Google Drive folder (default <data>/backups) (env OPENRESCUE_BACKUP_DIR)")
+	trustProxy := flag.Bool("trust-proxy", envBool("OPENRESCUE_TRUST_PROXY", false), "trust X-Forwarded-* headers from a reverse proxy (env OPENRESCUE_TRUST_PROXY)")
+	secureCookies := flag.Bool("secure-cookies", envBool("OPENRESCUE_SECURE_COOKIES", false), "always mark cookies Secure (env OPENRESCUE_SECURE_COOKIES)")
+	openBrowser := flag.Bool("open", envBool("OPENRESCUE_OPEN", runtime.GOOS == "windows"), "open the browser on start (default on Windows) (env OPENRESCUE_OPEN)")
 	healthcheck := flag.Bool("healthcheck", false, "probe /healthz on -addr and exit 0 if healthy (for container health checks)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
@@ -67,13 +85,26 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	for _, dir := range []string{*dataDir, filepath.Join(*dataDir, "files"), filepath.Join(*dataDir, "backups")} {
+	if *backupDir == "" {
+		*backupDir = filepath.Join(*dataDir, "backups")
+	}
+	for _, dir := range []string{*dataDir, filepath.Join(*dataDir, "files"), *backupDir} {
 		if err := os.MkdirAll(dir, 0o750); err != nil {
-			return fmt.Errorf("creating %s: %w", dir, err)
+			return fmt.Errorf("creating folder %s: %w", dir, err)
 		}
 	}
-	dbPath := filepath.Join(*dataDir, "openrescue.db")
-	database, err := db.Open(ctx, dbPath)
+
+	// Claim the port first, so "already running" is reported before anything else.
+	ln, err := net.Listen("tcp", *addr)
+	if err != nil {
+		if isAddrInUse(err) {
+			return fmt.Errorf("port %s is already in use. Is Open Rescue already running in another window? "+
+				"If another program uses that port, start Open Rescue with -addr :8081", portOf(*addr))
+		}
+		return fmt.Errorf("listening on %s: %w", *addr, err)
+	}
+
+	database, err := db.Open(ctx, filepath.Join(*dataDir, "openrescue.db"))
 	if err != nil {
 		return err
 	}
@@ -93,18 +124,21 @@ func run() error {
 		log.Info("species library synced", "species", len(lib))
 	}
 
+	bk := &backup.Manager{DB: database, Dir: *backupDir, FilesDir: filepath.Join(*dataDir, "files"), Keep: 14,
+		Log: log, Now: time.Now}
+	go bk.Loop(ctx)
+
 	org, err := st.Org(ctx)
 	if err != nil {
 		return err
 	}
-	cfg := app.Config{TrustProxy: *trustProxy, SecureCookies: *secureCookies, DataDir: *dataDir}
+	cfg := app.Config{TrustProxy: *trustProxy, SecureCookies: *secureCookies, DataDir: *dataDir, Backups: bk}
 	if !org.SetupDone() {
 		code, err := auth.NewSetupCode()
 		if err != nil {
 			return err
 		}
 		cfg.SetupCode = code
-		printSetupBanner(*addr, code)
 	}
 
 	a, err := app.New(ctx, st, auth.Hasher{}, log, cfg, lib)
@@ -114,19 +148,26 @@ func run() error {
 	go a.PurgeSessionsLoop(ctx)
 
 	srv := &http.Server{
-		Addr:              *addr,
 		Handler:           a.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       60 * time.Second, // photo uploads on slow phones
-		WriteTimeout:      60 * time.Second,
+		WriteTimeout:      60 * time.Second, // large downloads extend their own deadline
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    1 << 20,
 	}
 	errc := make(chan error, 1)
-	go func() {
-		log.Info("Open Rescue is running", "version", version.Get().String(), "addr", *addr, "data", *dataDir)
-		errc <- srv.ListenAndServe()
-	}()
+	go func() { errc <- srv.Serve(ln) }()
+
+	local := "http://localhost:" + portOf(*addr)
+	printBanner(*addr, cfg.SetupCode, *dataDir, *backupDir)
+	log.Info("Open Rescue is running", "version", version.Get().String(), "addr", *addr, "data", *dataDir)
+	if *openBrowser {
+		target := local + "/"
+		if cfg.SetupCode != "" {
+			target = local + "/setup"
+		}
+		openURL(target)
+	}
 
 	select {
 	case err := <-errc:
@@ -144,14 +185,113 @@ func run() error {
 	return nil
 }
 
+func isAddrInUse(err error) bool {
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return true
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "address already in use") || strings.Contains(msg, "Only one usage of each socket address")
+}
+
+func portOf(addr string) string {
+	if _, p, err := net.SplitHostPort(addr); err == nil && p != "" {
+		return p
+	}
+	return "8080"
+}
+
+// virtualAdapter matches network adapters phones can never reach (WSL,
+// Hyper-V, Docker, VPN and VM adapters), which would only confuse people.
+var virtualAdapter = []string{"vethernet", "wsl", "hyper-v", "docker", "virtualbox", "vmware", "vbox",
+	"loopback", "tailscale", "zerotier", "wireguard", "npcap", "bluetooth"}
+
+// lanAddresses lists private IPv4 addresses on connected physical adapters,
+// which phones and other computers on the same network can use.
+func lanAddresses() []string {
+	var out []string
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return nil
+	}
+next:
+	for _, ifc := range ifaces {
+		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 || ifc.Flags&net.FlagRunning == 0 {
+			continue
+		}
+		name := strings.ToLower(ifc.Name)
+		for _, v := range virtualAdapter {
+			if strings.Contains(name, v) {
+				continue next
+			}
+		}
+		if strings.HasPrefix(name, "br-") || strings.HasPrefix(name, "veth") || strings.HasPrefix(name, "virbr") {
+			continue
+		}
+		addrs, err := ifc.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			if ipn, ok := a.(*net.IPNet); ok {
+				if ip4 := ipn.IP.To4(); ip4 != nil && ip4.IsPrivate() {
+					out = append(out, ip4.String())
+				}
+			}
+		}
+	}
+	return out
+}
+
+// printBanner tells a non-technical person what to do next, in plain words on
+// stdout rather than buried in log fields.
+func printBanner(addr, setupCode, dataDir, backupDir string) {
+	port := portOf(addr)
+	host, _, _ := net.SplitHostPort(addr)
+	var b strings.Builder
+	b.WriteString("\n  ==========================================================\n")
+	fmt.Fprintf(&b, "    Open Rescue %s is running.\n\n", version.Get())
+	fmt.Fprintf(&b, "    On this computer:   http://localhost:%s\n", port)
+	if host == "" || host == "0.0.0.0" {
+		for _, ip := range lanAddresses() {
+			fmt.Fprintf(&b, "    On phones and other computers on this network:\n                        http://%s:%s\n", ip, port)
+		}
+	}
+	if setupCode != "" {
+		b.WriteString("\n    First time? Open the address above and enter\n")
+		fmt.Fprintf(&b, "    this setup code:    %s\n", setupCode)
+		b.WriteString("    (It changes each time Open Rescue starts, until setup is done.)\n")
+	}
+	if abs, err := filepath.Abs(dataDir); err == nil {
+		fmt.Fprintf(&b, "\n    Your data:          %s\n", abs)
+	}
+	if abs, err := filepath.Abs(backupDir); err == nil {
+		fmt.Fprintf(&b, "    Daily backups:      %s\n", abs)
+	}
+	b.WriteString("\n    Keep this window open while people use Open Rescue.\n")
+	b.WriteString("    Closing it stops Open Rescue.\n")
+	b.WriteString("  ==========================================================\n\n")
+	fmt.Print(b.String())
+}
+
+func openURL(url string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+	case "darwin":
+		cmd = exec.Command("open", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
+	}
+	if err := cmd.Start(); err != nil {
+		slog.Info("could not open a browser; open the address shown above", "err", err)
+	}
+}
+
 // probe calls the local health endpoint; distroless images have no curl.
 func probe(addr string) error {
-	host := addr
-	if strings.HasPrefix(host, ":") {
-		host = "127.0.0.1" + host
-	}
 	c := &http.Client{Timeout: 3 * time.Second}
-	res, err := c.Get("http://" + host + "/healthz")
+	res, err := c.Get("http://127.0.0.1:" + portOf(addr) + "/healthz")
 	if err != nil {
 		return fmt.Errorf("healthcheck: %w", err)
 	}
@@ -160,25 +300,4 @@ func probe(addr string) error {
 		return fmt.Errorf("healthcheck: status %d", res.StatusCode)
 	}
 	return nil
-}
-
-// printSetupBanner shows the one-time setup code where a non-technical person
-// running the program will see it: plainly, on stdout, not buried in log fields.
-func printSetupBanner(addr, code string) {
-	host := addr
-	if strings.HasPrefix(host, ":") {
-		host = "localhost" + host
-	}
-	fmt.Printf(`
-  ==========================================================
-    Open Rescue is ready to set up.
-
-    1. Open  http://%s/setup  in your web browser
-    2. Enter this setup code:   %s
-
-    The code changes every time Open Rescue restarts,
-    until setup is finished.
-  ==========================================================
-
-`, host, code)
 }

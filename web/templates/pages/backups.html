@@ -1,0 +1,54 @@
+{{define "content"}}
+<header class="page-head"><h1>Settings</h1></header>
+{{template "settingsnav" .}}
+{{$d := .Data}}
+
+{{if not $d.Configured}}
+<section class="card"><p class="muted">Backups aren't set up for this installation.</p></section>
+{{else}}
+<section class="card{{if $d.Stale}} card-attention{{end}}">
+  <h2>Backups</h2>
+  {{if $d.Backups}}
+  <p>Open Rescue backs up automatically once a day and keeps the last 14. The latest backup was <strong>{{$d.LastAgo}}</strong>.</p>
+  {{else}}
+  <p><strong>No backups yet.</strong> The first one runs within the hour, or make one now.</p>
+  {{end}}
+  {{if $d.Stale}}<p class="reason">No backup in the last two days. Check that Open Rescue keeps running, and that the backup folder still exists.</p>{{end}}
+  <form method="post" action="/settings/backups" class="actions">
+    <button class="btn btn-primary" type="submit">Back up now</button>
+    <a class="btn" href="/settings/backups/export">Download everything (database + photos)</a>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Keep a copy somewhere else</h2>
+  <p>Backups are saved in:</p>
+  <p class="mono small path">{{$d.Dir}}</p>
+  <p class="muted">If that's on this same computer and its disk fails, the backups go with it. Either download everything once a week and keep it somewhere safe, or ask whoever set up Open Rescue to point the backup folder at a OneDrive, Google Drive or Dropbox folder.</p>
+</section>
+
+{{if $d.Backups}}
+<section class="card">
+  <h2>Saved backups</h2>
+  <ul class="rows">
+    {{range $d.Backups}}
+    <li class="row">
+      <div class="row-main"><div><strong>{{inTZ .At $.Org.TimeZone}}</strong><small class="muted block mono">{{.Name}} · {{kb .Bytes}}</small></div></div>
+      <a class="btn btn-small" href="/settings/backups/download/{{.Name}}">Download</a>
+    </li>
+    {{end}}
+  </ul>
+  <details class="addbox">
+    <summary class="btn btn-small btn-quiet">How to restore a backup</summary>
+    <ol class="small">
+      <li>Stop Open Rescue (close its window, or stop the container).</li>
+      <li>In its data folder, delete <span class="mono">openrescue.db-wal</span> and <span class="mono">openrescue.db-shm</span> if they exist. Leaving them next to a restored file can corrupt it.</li>
+      <li>Rename the old <span class="mono">openrescue.db</span> to something like <span class="mono">openrescue-old.db</span>, just in case.</li>
+      <li>Put the backup file in its place and rename it to <span class="mono">openrescue.db</span>.</li>
+      <li>Start Open Rescue again.</li>
+    </ol>
+  </details>
+</section>
+{{end}}
+{{end}}
+{{end}}

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/leethobbit/open-rescue/internal/auth"
+	"github.com/leethobbit/open-rescue/internal/backup"
 	"github.com/leethobbit/open-rescue/internal/db"
 	"github.com/leethobbit/open-rescue/internal/library"
 	"github.com/leethobbit/open-rescue/internal/store"
@@ -41,6 +42,7 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	dataDir := t.TempDir()
 	st := store.New(d)
 	lib, hash, err := library.Load()
 	if err != nil {
@@ -49,7 +51,9 @@ func newHarness(t *testing.T) *harness {
 	if _, err := st.SyncLibrary(ctx, lib, hash, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	a, err := New(ctx, st, auth.Hasher{Iterations: 1000}, log, Config{SetupCode: testSetupCode, DataDir: t.TempDir()}, lib)
+	a, err := New(ctx, st, auth.Hasher{Iterations: 1000}, log, Config{SetupCode: testSetupCode, DataDir: dataDir,
+		Backups: &backup.Manager{DB: d, Dir: filepath.Join(dataDir, "backups"), FilesDir: filepath.Join(dataDir, "files"),
+			Keep: 14, Log: log, Now: time.Now}}, lib)
 	if err != nil {
 		t.Fatal(err)
 	}

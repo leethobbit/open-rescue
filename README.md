@@ -22,9 +22,10 @@ item, so the same model works for cats, dogs and small mammals too.
 
 ## Running it
 
-**On a Windows PC (no Docker):** download `openrescue.exe`, put it in its own folder, and double-click it. Open
-the address it shows in your browser and enter the setup code it prints. Your data is stored in a `data`
-folder next to the program.
+**On a Windows PC (no Docker):** download `openrescue-vX.Y.Z-windows-amd64.zip`, unzip it into its own folder,
+and double-click `openrescue.exe`. Your browser opens to the setup page; enter the setup code shown in the black
+window. `START HERE.txt` in the zip walks through firewall, phones, starting with Windows, backups and updates.
+Your data is stored in a `data` folder next to the program.
 
 **With Docker Compose:**
 
@@ -44,6 +45,11 @@ Then open http://localhost:8080. Data lives in the `openrescue-data` volume. To 
 | `-data` | `OPENRESCUE_DATA` | `data` |
 | `-trust-proxy` | `OPENRESCUE_TRUST_PROXY` | off |
 | `-secure-cookies` | `OPENRESCUE_SECURE_COOKIES` | off |
+| `-backup-dir` | `OPENRESCUE_BACKUP_DIR` | `<data>/backups` (daily, last 14 kept; may be a OneDrive/Google Drive folder) |
+| `-open` | `OPENRESCUE_OPEN` | on for Windows, off elsewhere (open the browser at start) |
+
+Never put the `data` folder itself in a synced folder (OneDrive, Google Drive, Dropbox): sync tools copy the
+live database mid-write and corrupt it. Only the backup folder belongs there.
 
 ## Building from source
 

@@ -40,6 +40,7 @@ var pageLayouts = map[string]string{
 	"animal":          "app",
 	"animal_form":     "app",
 	"trait_fields":    "fragment",
+	"backups":         "app",
 }
 
 // Page is the data every template receives.
@@ -152,6 +153,20 @@ var funcs = template.FuncMap{
 	"locRow":        func(l store.Location, p Page) locRowData { return locRowData{Loc: l, Page: p} },
 	"statusLabel":   func(s string) string { return labelOr(statusLabels, s) },
 	"since":         func(stored, tz string) string { return ago(stored, time.Now(), tz) },
+	"kb": func(b int64) string {
+		if b >= 1<<20 {
+			return fmt.Sprintf("%.1f MB", float64(b)/(1<<20))
+		}
+		return fmt.Sprintf("%d KB", (b+1023)/1024)
+	},
+	// inTZ renders a time in the rescue's time zone.
+	"inTZ": func(t time.Time, tz string) string {
+		loc, err := time.LoadLocation(tz)
+		if err != nil {
+			loc = time.UTC
+		}
+		return t.In(loc).Format("Jan 2, 2006 3:04 PM")
+	},
 	// day renders a YYYY-MM-DD date as "Nov 11, 2026".
 	"day": func(d string) string {
 		t, err := time.Parse("2006-01-02", d)

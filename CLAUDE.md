@@ -23,6 +23,7 @@ v1.59.0 and htmx 2.0.10.
 | `go vet ./...` / `gofmt -l .` | Static checks; gofmt must print nothing |
 | `go run ./cmd/openrescue -addr 127.0.0.1:8099 -data ./data` | Local run; prints the setup code on a fresh data dir |
 | `docker compose up -d --build` | Container run; `docker compose logs openrescue` shows the setup code |
+| `powershell -File scripts/release.ps1` | Release builds into `dist/`: Windows zip (exe + `START HERE.txt`) and Linux binary |
 
 Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 
@@ -113,3 +114,7 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
    orientation flag. `internal/photo` reads the flag and rotates before encoding; keep the test with the EXIF fixture.
 8. **htmx care-log swaps showed no confirmation** because the flash rendered in the layout, outside `#care`. Pages
    whose forms swap a panel set `FlashInline` and render `.Flash` inside that panel.
+9. **Restoring a backup next to a stale `openrescue.db-wal` can corrupt it**: SQLite replays the old journal.
+   Restore instructions (Backups page, export README) say to delete `-wal`/`-shm` first. Keep that wording.
+10. **`http.NewResponseController(w).SetWriteDeadline` silently did nothing** through the logging middleware's
+    wrapper. `statusRecorder` must keep its `Unwrap()` method, or big downloads die at the 60 s write timeout.
