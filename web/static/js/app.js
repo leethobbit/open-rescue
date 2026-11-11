@@ -27,6 +27,34 @@
     try { return document.execCommand("copy"); } catch (_) { return false; }
   }
 
+  // <form data-confirm="Question?">: ask before submitting.
+  document.addEventListener("submit", function (e) {
+    var form = e.target.closest("form[data-confirm]");
+    if (form && !window.confirm(form.getAttribute("data-confirm"))) e.preventDefault();
+  });
+
+  // <input data-filter="list-id">: hide [data-filter-item] elements inside #list-id
+  // whose text doesn't match; hide [data-filter-group] wrappers left empty.
+  document.addEventListener("input", function (e) {
+    var input = e.target.closest("input[data-filter]");
+    if (!input) return;
+    var id = input.getAttribute("data-filter");
+    var root = document.getElementById(id);
+    if (!root) return;
+    var q = input.value.trim().toLowerCase();
+    var shown = 0;
+    root.querySelectorAll("[data-filter-item]").forEach(function (el) {
+      var hit = !q || el.getAttribute("data-filter-item").toLowerCase().indexOf(q) !== -1;
+      el.hidden = !hit;
+      if (hit) shown++;
+    });
+    root.querySelectorAll("[data-filter-group]").forEach(function (g) {
+      g.hidden = !g.querySelector("[data-filter-item]:not([hidden])");
+    });
+    var empty = document.querySelector('[data-filter-empty="' + id + '"]');
+    if (empty) empty.hidden = shown > 0;
+  });
+
   // <select data-other-toggle="id">: show element #id when "other" is chosen.
   document.addEventListener("change", function (e) {
     var sel = e.target.closest("select[data-other-toggle]");

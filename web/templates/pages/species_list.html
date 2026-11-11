@@ -1,0 +1,42 @@
+{{define "content"}}
+<header class="page-head"><h1>Settings</h1></header>
+{{template "settingsnav" .}}
+
+<div class="toolbar">
+  <a class="btn btn-primary" href="/settings/species/library">Choose from the library</a>
+  <a class="btn" href="/settings/species/new">Add your own species</a>
+</div>
+
+{{if .Data.Groups}}
+  {{range .Data.Groups}}
+  <section class="card">
+    <h2>{{.Label}}</h2>
+    <ul class="rows">
+      {{range .Species}}
+      <li class="row">
+        <a class="row-link" href="/species/{{.ID}}">
+          <span class="row-main">
+            <span>
+              <strong>{{.CommonName}}</strong>{{with .ScientificName}} <em class="muted small">{{.}}</em>{{end}}
+              <small class="muted block">{{skillLabel .Skill}}{{if ne .VariantKind "none"}} · {{.TraitCount}} {{lower (traitsHeading .VariantKind)}}{{end}}</small>
+            </span>
+          </span>
+          <span class="badges">
+            {{if .Venomous}}<span class="badge badge-danger">Venomous</span>{{end}}
+            {{if not .IsLibrary}}<span class="badge">Your species</span>{{else if .Customized}}<span class="badge">Edited</span>{{end}}
+          </span>
+        </a>
+      </li>
+      {{end}}
+    </ul>
+  </section>
+  {{end}}
+{{else}}
+<section class="card empty">
+  <div class="empty-icon">{{template "icon" "paw"}}</div>
+  <h2>No species chosen yet</h2>
+  <p class="muted">Pick the animals your rescue takes in. Open Rescue ships with care profiles for {{.Data.LibraryLeft}} species, including morphs, localities and breeds.</p>
+  <a class="btn btn-primary" href="/settings/species/library">Choose from the library</a>
+</section>
+{{end}}
+{{end}}

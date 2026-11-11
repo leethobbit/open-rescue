@@ -54,6 +54,9 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | `internal/store/` | All SQL, plus the Querier interface and the InTx helper |
 | `internal/db/migrations/` | Numbered `NNNN_name.sql` migrations, embedded |
 | `internal/auth/auth.go` | PBKDF2 hashing, tokens, setup code, login rate limiter |
+| `internal/library/data/*.json` | Shipped species library; format in `design/species-library.md`; synced on startup |
+| `internal/store/library_sync.go` | Library sync rules: insert hidden, refresh un-customized, never overwrite edits |
+| `internal/version/version.go` | `Number` constant (bump per release) + commit from Go build info |
 | `web/static/css/app.css` | Hand-written CSS with design tokens; light and dark |
 | `design/v1-spec.md` | Scope, roles, milestones M1 to M10. Check the milestone before building |
 
@@ -67,7 +70,17 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | Form validation | Re-render the same page with `Errors`/`Form` maps and status 422; redirect with `a.flash` on success |
 | Small interactivity | A `data-*` hook in `app.js`; htmx `hx-*` for partial swaps; no inline handlers |
 | A new icon | A branch in `web/templates/partials/icons.html` (24×24 stroke) |
-| Test a flow | Extend `internal/app/app_test.go` using the `harness` (real server, cookie jar, no auto-redirect) |
+| Test a flow | Extend `internal/app/*_test.go` using the `harness` (real server, cookie jar, no auto-redirect, real library synced) |
+| Species/morph data fix | Edit `internal/library/data/*.json`; `go test ./internal/library` validates it. Never rename a `key` |
+| Temperatures / money | Store °C and cents; parse and format only with `internal/units` |
+
+## Releasing a version (in order)
+
+1. Make sure the milestone's exit check in `design/v1-spec.md` passes and is marked ✅.
+2. Bump `Number` in `internal/version/version.go` (0.N.0 per milestone; 1.0.0 at M10).
+3. Run `gofmt -l .`, `go vet ./...` and `go test ./...`.
+4. Commit, then tag: `git tag v0.N.0`.
+5. Rebuild: `docker compose up -d --build`. The UI footer and `/about` must show `v0.N.0 (<commit>)` with no "modified".
 
 ## Adding a feature slice (in order)
 
@@ -92,3 +105,7 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
    owned `/data`.
 4. **The setup code only appears in stdout.** It's regenerated on every start until setup finishes. In Docker,
    read it with `docker compose logs`.
+5. **Docker builds always reported "modified"** when `.dockerignore` excluded tracked files (`design/`). Only
+   exclude git-ignored paths there; the build stage installs git so `go build` embeds the commit.
+6. **A species' variant kind changed with hidden traits still on file**, leaving mismatched traits. The lock
+   uses `TraitTotal` (all traits), not `TraitCount` (visible only).

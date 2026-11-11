@@ -1,0 +1,27 @@
+{{/* Checkbox list of every library + custom species, grouped. Data is pickerData. */}}
+{{define "speciespicker"}}
+<label class="field">
+  <span class="label">Find a species</span>
+  <input type="search" placeholder="Type a name, like gecko or Python regius" data-filter="species-pick" autocomplete="off">
+</label>
+<p class="muted small" data-filter-empty="species-pick" hidden>No species match. You can add your own later in Settings → Species.</p>
+<div id="species-pick" class="pick-groups">
+  {{range .Data.Groups}}
+  <fieldset class="pick-group" data-filter-group>
+    <legend>{{.Label}}</legend>
+    <div class="pick-grid">
+      {{range .Species}}
+      <label class="pick" data-filter-item="{{.CommonName}} {{.ScientificName}}">
+        <input type="checkbox" name="species" value="{{.ID}}"{{if index $.Data.Checked .ID}} checked{{end}}>
+        <span class="pick-text">
+          <strong>{{.CommonName}}</strong>
+          {{with .ScientificName}}<em class="muted small">{{.}}</em>{{end}}
+        </span>
+        {{if .Venomous}}<span class="badge badge-danger">Venomous</span>{{else if eq .Skill 3}}<span class="badge badge-warn">Experienced</span>{{end}}
+      </label>
+      {{end}}
+    </div>
+  </fieldset>
+  {{end}}
+</div>
+{{end}}

@@ -13,6 +13,7 @@
     </div>
     {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
     {{template "content" .}}
+    <footer class="page-foot"><span class="version">Open Rescue {{.Version}}</span></footer>
   </main>
 </body>
 </html>{{end}}

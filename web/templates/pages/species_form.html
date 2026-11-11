@@ -1,0 +1,118 @@
+{{define "content"}}
+<header class="page-head"><h1>{{.Title}}</h1></header>
+{{if and .Data.Species.IsLibrary (not .Data.Species.Customized)}}
+<div class="alert alert-info">Saving your changes stops library updates for this species. You can revert to the library version later.</div>
+{{end}}
+<form method="post" class="stack">
+  {{if .Errors}}<div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>{{end}}
+
+  <section class="card stack">
+    <h2>Basics</h2>
+    <div class="grid-2">
+      <label class="field"><span class="label">Common name</span>
+        <input name="common_name" value="{{.Form.common_name}}" required maxlength="80">
+        {{with .Errors.common_name}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Scientific name</span>
+        <input name="scientific_name" value="{{.Form.scientific_name}}" maxlength="120">
+        {{with .Errors.scientific_name}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Group</span>
+        <select name="group">{{range .Data.Groups}}<option value="{{.Value}}"{{if eq .Value $.Form.group}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Errors.group}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Variants</span>
+        <span class="hint">Morphs for snakes and geckos, localities for frogs, breeds for cats and dogs.</span>
+        <select name="variant_kind">{{range .Data.VariantKinds}}<option value="{{.Value}}"{{if eq .Value $.Form.variant_kind}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Errors.variant_kind}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Experience needed</span>
+        <select name="skill">
+          <option value="1"{{if eq .Form.skill "1"}} selected{{end}}>Beginner</option>
+          <option value="2"{{if eq .Form.skill "2"}} selected{{end}}>Intermediate</option>
+          <option value="3"{{if eq .Form.skill "3"}} selected{{end}}>Experienced only</option>
+        </select>
+        {{with .Errors.skill}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Suggested adoption fee</span>
+        <span class="hint">Optional. Morph or breed add-ons are set on the species page.</span>
+        <input name="base_fee" value="{{.Form.base_fee}}" inputmode="decimal" placeholder="0.00">
+        {{with .Errors.base_fee}}<span class="error">{{.}}</span>{{end}}</label>
+    </div>
+    <label class="choice"><input type="checkbox" name="venomous" value="1"{{if eq .Form.venomous "1"}} checked{{end}}> Venomous (medically significant)</label>
+  </section>
+
+  <section class="card stack">
+    <h2>Feeding</h2>
+    <div class="grid-2">
+      <label class="field"><span class="label">Diet</span>
+        <select name="diet">{{range .Data.Diets}}<option value="{{.Value}}"{{if eq .Value $.Form.diet}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Errors.diet}}<span class="error">{{.}}</span>{{end}}</label>
+      <div></div>
+      <label class="field"><span class="label">Young animals: feed every … days</span>
+        <input name="feed_juv" value="{{.Form.feed_juv}}" inputmode="numeric" placeholder="0 = don't track">
+        {{with .Errors.feed_juv}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Adults: feed every … days</span>
+        <input name="feed_adult" value="{{.Form.feed_adult}}" inputmode="numeric" placeholder="0 = don't track">
+        {{with .Errors.feed_adult}}<span class="error">{{.}}</span>{{end}}</label>
+    </div>
+    <label class="field"><span class="label">Foods</span>
+      <span class="hint">One per line, up to 8. These become the quick "Fed" buttons on each animal.</span>
+      <textarea name="food_items" rows="5">{{.Form.food_items}}</textarea>
+      {{with .Errors.food_items}}<span class="error">{{.}}</span>{{end}}</label>
+    <label class="choice"><input type="checkbox" name="brumates" value="1"{{if eq .Form.brumates "1"}} checked{{end}}> May brumate or fast seasonally (pauses "not eating" alerts while switched on)</label>
+  </section>
+
+  <section class="card stack">
+    <h2>Habitat</h2>
+    <div class="grid-2">
+      <label class="field"><span class="label">Hot side ({{tempUnit .Org.Units}})</span>
+        <input name="temp_hot" value="{{.Form.temp_hot}}" inputmode="decimal">
+        {{with .Errors.temp_hot}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Cool side ({{tempUnit .Org.Units}})</span>
+        <input name="temp_cool" value="{{.Form.temp_cool}}" inputmode="decimal">
+        {{with .Errors.temp_cool}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Humidity low (%)</span>
+        <input name="humidity_min" value="{{.Form.humidity_min}}" inputmode="numeric"></label>
+      <label class="field"><span class="label">Humidity high (%)</span>
+        <input name="humidity_max" value="{{.Form.humidity_max}}" inputmode="numeric"></label>
+    </div>
+    {{with .Errors.humidity}}<span class="error">{{.}}</span>{{end}}
+    <div class="grid-2">
+      <label class="field"><span class="label">UVB</span>
+        <select name="uvb">{{range .Data.UVBLevels}}<option value="{{.Value}}"{{if eq .Value $.Form.uvb}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Errors.uvb}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Minimum enclosure</span>
+        <input name="min_enclosure" value="{{.Form.min_enclosure}}" maxlength="200">
+        {{with .Errors.min_enclosure}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Adult size</span>
+        <input name="adult_size" value="{{.Form.adult_size}}" maxlength="100"></label>
+      <label class="field"><span class="label">Lifespan</span>
+        <input name="lifespan" value="{{.Form.lifespan}}" maxlength="100"></label>
+    </div>
+  </section>
+
+  <section class="card stack">
+    <h2>Notes</h2>
+    <label class="field"><span class="label">Care notes</span>
+      <span class="hint">What volunteers most often get wrong with this species.</span>
+      <textarea name="care_notes" rows="6">{{.Form.care_notes}}</textarea>
+      {{with .Errors.care_notes}}<span class="error">{{.}}</span>{{end}}</label>
+    <label class="field"><span class="label">Legal or permit note</span>
+      <input name="permit_note" value="{{.Form.permit_note}}" maxlength="300">
+      {{with .Errors.permit_note}}<span class="error">{{.}}</span>{{end}}</label>
+  </section>
+
+  <section class="card stack">
+    <h2>Recurring care</h2>
+    <p class="muted small">Vaccines, fecal tests, nail trims and similar. Added to each new animal of this species.</p>
+    {{with .Errors.recurring}}<span class="error">{{.}}</span>{{end}}
+    {{range .Data.Recurring}}
+    <div class="grid-rec">
+      <input name="rec_name" value="{{.Name}}" placeholder="For example: Rabies vaccine" aria-label="Care item">
+      <input name="rec_days" value="{{if .IntervalDays}}{{.IntervalDays}}{{end}}" inputmode="numeric" placeholder="Days" aria-label="Every how many days">
+    </div>
+    {{end}}
+  </section>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-quiet" href="{{if .Data.IsNew}}/settings/species{{else}}/species/{{.Data.Species.ID}}{{end}}">Cancel</a>
+  </div>
+</form>
+{{end}}

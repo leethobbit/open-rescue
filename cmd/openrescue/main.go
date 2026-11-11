@@ -19,7 +19,9 @@ import (
 	"github.com/leethobbit/open-rescue/internal/app"
 	"github.com/leethobbit/open-rescue/internal/auth"
 	"github.com/leethobbit/open-rescue/internal/db"
+	"github.com/leethobbit/open-rescue/internal/library"
 	"github.com/leethobbit/open-rescue/internal/store"
+	"github.com/leethobbit/open-rescue/internal/version"
 )
 
 func main() {
@@ -47,8 +49,14 @@ func run() error {
 	trustProxy := flag.Bool("trust-proxy", envBool("OPENRESCUE_TRUST_PROXY"), "trust X-Forwarded-* headers from a reverse proxy (env OPENRESCUE_TRUST_PROXY)")
 	secureCookies := flag.Bool("secure-cookies", envBool("OPENRESCUE_SECURE_COOKIES"), "always mark cookies Secure (env OPENRESCUE_SECURE_COOKIES)")
 	healthcheck := flag.Bool("healthcheck", false, "probe /healthz on -addr and exit 0 if healthy (for container health checks)")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 
+	if *showVersion {
+		v := version.Get()
+		fmt.Printf("Open Rescue %s\nbuilt from commit time %s with %s\n", v, v.BuiltAt, v.GoVersion)
+		return nil
+	}
 	if *healthcheck {
 		return probe(*addr)
 	}
@@ -75,6 +83,16 @@ func run() error {
 	}
 	st := store.New(database)
 
+	lib, libHash, err := library.Load()
+	if err != nil {
+		return fmt.Errorf("species library: %w", err)
+	}
+	if changed, err := st.SyncLibrary(ctx, lib, libHash, time.Now()); err != nil {
+		return fmt.Errorf("syncing species library: %w", err)
+	} else if changed {
+		log.Info("species library synced", "species", len(lib))
+	}
+
 	org, err := st.Org(ctx)
 	if err != nil {
 		return err
@@ -89,7 +107,7 @@ func run() error {
 		printSetupBanner(*addr, code)
 	}
 
-	a, err := app.New(ctx, st, auth.Hasher{}, log, cfg)
+	a, err := app.New(ctx, st, auth.Hasher{}, log, cfg, lib)
 	if err != nil {
 		return err
 	}
@@ -106,7 +124,7 @@ func run() error {
 	}
 	errc := make(chan error, 1)
 	go func() {
-		log.Info("Open Rescue is running", "addr", *addr, "data", *dataDir)
+		log.Info("Open Rescue is running", "version", version.Get().String(), "addr", *addr, "data", *dataDir)
 		errc <- srv.ListenAndServe()
 	}()
 

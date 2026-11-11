@@ -1,9 +1,9 @@
-.git
+# Only exclude files git also ignores. Excluding a tracked file makes the
+# embedded VCS info report "modified" (see internal/version).
 docs
 data
 dist
-design
 *.exe
 *.test
-.claude
 .playwright-mcp
+.claude/settings.local.json

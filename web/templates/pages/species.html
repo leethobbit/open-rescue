@@ -1,0 +1,128 @@
+{{define "content"}}
+{{$s := .Data.Species}}
+<header class="page-head">
+  <div>
+    <h1>{{$s.CommonName}}</h1>
+    {{with $s.ScientificName}}<p class="muted"><em>{{.}}</em></p>{{end}}
+  </div>
+  {{if .Data.CanEdit}}
+  <div class="actions">
+    <a class="btn" href="/settings/species/{{$s.ID}}/edit">Edit care profile</a>
+    <form method="post" action="/settings/species/{{$s.ID}}/active">
+      {{if $s.Active}}<input type="hidden" name="active" value="0"><button class="btn btn-quiet" type="submit">Stop using</button>
+      {{else}}<input type="hidden" name="active" value="1"><button class="btn btn-primary" type="submit">Use this species</button>{{end}}
+    </form>
+  </div>
+  {{end}}
+</header>
+
+{{if and .Data.CanEdit (not $s.Active)}}
+<div class="alert alert-info">Your rescue isn't using this species, so it won't appear when adding animals.</div>
+{{end}}
+{{if $s.Venomous}}<div class="alert alert-danger"><strong>Venomous.</strong> Only experienced, trained handlers should work with this animal.</div>{{end}}
+{{if and $s.IsLibrary (not $s.Reviewed) (not $s.Customized)}}
+<div class="alert alert-info">This care profile is community data that no keeper has reviewed yet. Check it against your vet's advice.</div>
+{{end}}
+
+<section class="card">
+  <h2>Care at a glance</h2>
+  <dl class="facts">
+    {{with $s.Diet}}<div><dt>Diet</dt><dd>{{dietLabel .}}</dd></div>{{end}}
+    {{if or $s.FeedJuvDays $s.FeedAdultDays}}
+    <div><dt>Feeding</dt><dd>
+      {{if $s.FeedJuvDays}}Young: every {{$s.FeedJuvDays}} day{{if ne $s.FeedJuvDays 1}}s{{end}}{{end}}
+      {{if and $s.FeedJuvDays $s.FeedAdultDays}}<br>{{end}}
+      {{if $s.FeedAdultDays}}Adult: every {{$s.FeedAdultDays}} day{{if ne $s.FeedAdultDays 1}}s{{end}}{{end}}
+    </dd></div>
+    {{end}}
+    {{with $s.FoodItems}}<div><dt>Foods</dt><dd>{{range $i, $f := .}}{{if $i}}, {{end}}{{$f}}{{end}}</dd></div>{{end}}
+    {{if or $s.TempHotC $s.TempCoolC}}
+    <div><dt>Temperature</dt><dd>
+      {{with $s.TempHotC}}Hot side {{temp . $.Org.Units}}{{end}}{{if and $s.TempHotC $s.TempCoolC}}<br>{{end}}{{with $s.TempCoolC}}Cool side {{temp . $.Org.Units}}{{end}}
+    </dd></div>
+    {{end}}
+    {{if $s.HumidityMax}}<div><dt>Humidity</dt><dd>{{deref $s.HumidityMin}}–{{deref $s.HumidityMax}}%</dd></div>{{end}}
+    {{if ne $s.UVB "none"}}<div><dt>UVB</dt><dd>{{uvbLabel $s.UVB}}</dd></div>{{end}}
+    {{with $s.MinEnclosure}}<div><dt>Enclosure</dt><dd>{{.}}</dd></div>{{end}}
+    {{with $s.AdultSize}}<div><dt>Adult size</dt><dd>{{.}}</dd></div>{{end}}
+    {{with $s.Lifespan}}<div><dt>Lifespan</dt><dd>{{.}}</dd></div>{{end}}
+    <div><dt>Experience needed</dt><dd>{{skillLabel $s.Skill}}</dd></div>
+    {{if $s.Brumates}}<div><dt>Brumation</dt><dd>May fast seasonally; that's normal.</dd></div>{{end}}
+    {{with $s.BaseFeeCents}}<div><dt>Suggested fee</dt><dd>{{money . $.Org.Currency}}</dd></div>{{end}}
+  </dl>
+  {{with $s.PermitNote}}<p class="note"><strong>Legal:</strong> {{.}}</p>{{end}}
+</section>
+
+{{with $s.CareNotes}}
+<section class="card">
+  <h2>Care notes</h2>
+  <p class="prewrap">{{.}}</p>
+</section>
+{{end}}
+
+{{with .Data.Recurring}}
+<section class="card">
+  <h2>Recurring care</h2>
+  <p class="muted small">Added to each new animal of this species.</p>
+  <ul class="plain">
+    {{range .}}<li>{{.Name}}: every {{.IntervalDays}} days</li>{{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if ne $s.VariantKind "none"}}
+<section class="card" id="traits">
+  <h2>{{traitsHeading $s.VariantKind}}</h2>
+  {{if .Data.TraitGroups}}
+    {{range .Data.TraitGroups}}
+      {{with .Label}}<h3 class="subhead">{{.}}</h3>{{end}}
+      <ul class="chips">{{range .Traits}}<li class="chip">{{.Name}}{{with .FeeAddonCents}} <span class="muted">+{{money . $.Org.Currency}}</span>{{end}}</li>{{end}}</ul>
+    {{end}}
+  {{else}}
+  <p class="muted">None added yet.</p>
+  {{end}}
+
+  {{if .Data.CanEdit}}
+  {{if .Data.TraitGroups}}
+  <details class="addbox">
+    <summary class="btn btn-small">Manage {{lower (traitsHeading $s.VariantKind)}}</summary>
+    {{range .Data.TraitGroups}}
+      {{with .Label}}<h3 class="subhead">{{.}}</h3>{{end}}
+      <ul class="rows">{{range .Traits}}{{template "traitrow" (traitRow . $)}}{{end}}</ul>
+    {{end}}
+  </details>
+  {{end}}
+  <details class="addbox">
+    <summary class="btn btn-small">Add {{if eq .Data.TraitKind "gene"}}a gene{{else if eq .Data.TraitKind "locality"}}a locality{{else}}a breed{{end}}</summary>
+    <form method="post" action="/settings/species/{{$s.ID}}/traits" class="stack">
+      <label class="field"><span class="label">Name</span><input name="name" required maxlength="80"></label>
+      {{if eq .Data.TraitKind "gene"}}
+      <label class="field"><span class="label">Inheritance</span>
+        <select name="inheritance">{{range .Data.Inheritances}}<option value="{{.Value}}">{{.Label}}</option>{{end}}</select>
+      </label>
+      {{end}}
+      <label class="field"><span class="label">Other names</span><span class="hint">Optional, comma-separated. Helps search.</span><input name="aliases" maxlength="200"></label>
+      <label class="field"><span class="label">Fee add-on</span><span class="hint">Optional. Added to the suggested adoption fee.</span><input name="fee_addon" inputmode="decimal" placeholder="0.00"></label>
+      <div class="actions"><button class="btn btn-primary" type="submit">Add</button></div>
+    </form>
+  </details>
+  {{if .Data.Hidden}}
+  <details class="addbox">
+    <summary class="btn btn-small btn-quiet">Hidden ({{len .Data.Hidden}})</summary>
+    <ul class="rows">{{range .Data.Hidden}}{{template "traitrow" (traitRow . $)}}{{end}}</ul>
+  </details>
+  {{end}}
+  {{end}}
+</section>
+{{end}}
+
+{{if .Data.CanRevert}}
+<section class="card">
+  <h2>Library version</h2>
+  <p class="muted">Your rescue has edited this care profile, so library updates no longer change it.</p>
+  <form method="post" action="/settings/species/{{$s.ID}}/revert" data-confirm="Replace your edits with the shipped library version?">
+    <button class="btn" type="submit">Revert to library version</button>
+  </form>
+</section>
+{{end}}
+{{end}}

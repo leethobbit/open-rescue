@@ -24,7 +24,11 @@ v1 shape, so milestones agree on names. Update it whenever a migration diverges.
 | `invites` | token_hash, email, role, kind (`invite`/`reset`), created_by, expires_at, used_at |
 | `audit_log` | at, user_id, action (`create`/`update`/`delete`/`login`/...), entity, entity_id, summary |
 
-## Species library (M2)
+## Species library (M2) ✅ (`0002_species_locations.sql`)
+
+Since M2, `species` also has `food_items` (one per line; these become the quick "Fed" buttons) and
+`common_in_rescue` (preselected in the setup wizard). Locations are two levels at most: an enclosure sits inside a
+room or offsite place, and a place that has children can't itself be nested.
 
 | Table | Key columns |
 |---|---|

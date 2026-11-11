@@ -6,38 +6,63 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/leethobbit/open-rescue/internal/store"
+	"github.com/leethobbit/open-rescue/internal/units"
+	"github.com/leethobbit/open-rescue/internal/version"
 )
 
 // pageLayouts maps each page template (web/templates/pages/<name>.html) to
 // its layout: "app" has the navigation shell, "bare" is for logged-out pages.
 var pageLayouts = map[string]string{
-	"login":        "bare",
-	"setup_admin":  "bare",
-	"setup_rescue": "bare",
-	"invite":       "bare",
-	"error":        "bare",
-	"today":        "app",
-	"account":      "app",
-	"settings":     "app",
-	"team":         "app",
-	"activity":     "app",
+	"login":           "bare",
+	"setup_admin":     "bare",
+	"setup_rescue":    "bare",
+	"invite":          "bare",
+	"error":           "bare",
+	"setup_species":   "bare",
+	"setup_locations": "bare",
+	"today":           "app",
+	"account":         "app",
+	"about":           "app",
+	"settings":        "app",
+	"team":            "app",
+	"activity":        "app",
+	"species_list":    "app",
+	"species_library": "app",
+	"species_form":    "app",
+	"species":         "app",
+	"locations":       "app",
 }
 
 // Page is the data every template receives.
 type Page struct {
-	Title  string
-	User   *store.User
-	Org    store.Org
-	Nav    []NavItem
-	Active string // nav key to highlight
-	Flash  string
-	Errors map[string]string
-	Form   map[string]string
-	Data   any
+	Title   string
+	User    *store.User
+	Org     store.Org
+	Nav     []NavItem
+	Active  string // nav key to highlight
+	Sub     string // sub-navigation key (settings tabs)
+	Version string // running build, shown on every page for problem reports
+	AssetV  string // cache-busting hash for app.css / app.js
+	Flash   string
+	Errors  map[string]string
+	Form    map[string]string
+	Data    any
+}
+
+// Row helpers let a partial see both its item and the page (for org units, options).
+type traitRowData struct {
+	Trait store.Trait
+	Page  Page
+}
+
+type locRowData struct {
+	Loc  store.Location
+	Page Page
 }
 
 // NavItem is one entry in the sidebar / bottom bar.
@@ -97,6 +122,32 @@ var funcs = template.FuncMap{
 		return t.In(loc).Format("Jan 2, 2006 3:04 PM")
 	},
 	"roleLabel": func(r store.Role) string { return r.Label() },
+	"temp":      units.FormatTemp,
+	"tempUnit":  units.TempUnit,
+	"money": func(cents *int64, currency string) string {
+		if cents == nil {
+			return ""
+		}
+		return units.FormatMoney(*cents, currency)
+	},
+	"groupLabel":    func(g string) string { return labelOr(groupLabels, g) },
+	"variantLabel":  func(v string) string { return labelOr(variantLabels, v) },
+	"traitsHeading": func(v string) string { return labelOr(traitHeadings, v) },
+	"inheritLabel":  func(i string) string { return labelOr(inheritLabels, i) },
+	"skillLabel":    func(s int) string { return labelOr(skillLabels, strconv.Itoa(s)) },
+	"uvbLabel":      func(u string) string { return labelOr(uvbLabels, u) },
+	"dietLabel":     func(d string) string { return labelOr(dietLabels, d) },
+	"lines":         func(items []string) string { return strings.Join(items, "\n") },
+	"lower":         strings.ToLower,
+	"feeInput":      units.MoneyInput,
+	"traitRow":      func(t store.Trait, p Page) traitRowData { return traitRowData{Trait: t, Page: p} },
+	"locRow":        func(l store.Location, p Page) locRowData { return locRowData{Loc: l, Page: p} },
+	"deref": func(p *int) int {
+		if p == nil {
+			return 0
+		}
+		return *p
+	},
 }
 
 func parsePages(fsys fs.FS) (map[string]*template.Template, error) {
@@ -134,6 +185,8 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 		p.Org = org
 	}
 	p.Nav = navFor(p.User)
+	p.Version = version.Get().String()
+	p.AssetV = a.assetV
 	if p.Flash == "" {
 		p.Flash = a.takeFlash(w, r)
 	}
@@ -163,7 +216,8 @@ func (a *App) renderError(w http.ResponseWriter, r *http.Request, status int, he
 
 func (a *App) serverError(w http.ResponseWriter, r *http.Request, err error) {
 	a.log.Error("server error", "method", r.Method, "path", r.URL.Path, "err", err)
-	http.Error(w, "Something went wrong on our side. Please try again.", http.StatusInternalServerError)
+	http.Error(w, "Something went wrong on our side. Please try again.\n\nIf it keeps happening, tell your admin "+
+		"what you were doing and this version: Open Rescue "+version.Get().String(), http.StatusInternalServerError)
 }
 
 func (a *App) notFound(w http.ResponseWriter, r *http.Request) {

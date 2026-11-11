@@ -2,7 +2,7 @@
   <title>{{.Title}}{{if .Org.Name}} · {{.Org.Name}}{{end}}</title>
   <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":"...","swap":true}]}'>
   <link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/app.css?v={{.AssetV}}">
   <script src="/static/vendor/htmx-2.0.10.min.js" defer></script>
-  <script src="/static/js/app.js" defer></script>
+  <script src="/static/js/app.js?v={{.AssetV}}" defer></script>
 {{end}}

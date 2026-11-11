@@ -1,0 +1,25 @@
+{{/* One editable trait row. Called with traitRowData{Trait, Page}. */}}
+{{define "traitrow"}}
+<li class="row{{if not .Trait.Active}} is-inactive{{end}}">
+  <details class="row-edit">
+    <summary>
+      <strong>{{.Trait.Name}}</strong>
+      {{with .Trait.Aliases}}<small class="muted">({{.}})</small>{{end}}
+      {{with .Trait.FeeAddonCents}}<span class="muted small">+{{money . $.Page.Org.Currency}}</span>{{end}}
+      {{if not .Trait.LibraryKey}}<span class="badge">Yours</span>{{else if .Trait.Customized}}<span class="badge">Edited</span>{{end}}
+    </summary>
+    <form method="post" action="/settings/traits/{{.Trait.ID}}" class="stack">
+      <label class="field"><span class="label">Name</span><input name="name" value="{{.Trait.Name}}" required maxlength="80"></label>
+      {{if eq .Trait.Kind "gene"}}
+      <label class="field"><span class="label">Inheritance</span>
+        <select name="inheritance">{{range .Page.Data.Inheritances}}<option value="{{.Value}}"{{if eq .Value $.Trait.Inheritance}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+      </label>
+      {{end}}
+      <label class="field"><span class="label">Other names</span><input name="aliases" value="{{.Trait.Aliases}}" maxlength="200"></label>
+      <label class="field"><span class="label">Fee add-on</span><input name="fee_addon" value="{{feeInput .Trait.FeeAddonCents}}" inputmode="decimal" placeholder="0.00"></label>
+      <label class="choice"><input type="checkbox" name="active" value="1"{{if .Trait.Active}} checked{{end}}> Show this {{if eq .Trait.Kind "gene"}}gene{{else}}{{.Trait.Kind}}{{end}} when recording animals</label>
+      <div class="actions"><button class="btn btn-primary btn-small" type="submit">Save</button></div>
+    </form>
+  </details>
+</li>
+{{end}}

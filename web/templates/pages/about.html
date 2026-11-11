@@ -1,0 +1,21 @@
+{{define "content"}}
+<header class="page-head"><h1>About Open Rescue</h1></header>
+<section class="card">
+  <h2>Version</h2>
+  <p class="muted">If something goes wrong, include this when you report it.</p>
+  <div class="copy-row">
+    <input id="version-info" class="mono" readonly value="Open Rescue {{.Version}}{{with .Data.Info.BuiltAt}} · committed {{.}}{{end}}{{with .Data.Info.GoVersion}} · {{.}}{{end}}">
+    <button class="btn btn-primary" type="button" data-copy="version-info">{{template "icon" "copy"}}<span>Copy</span></button>
+  </div>
+  <dl class="facts">
+    <div><dt>Version</dt><dd>{{.Data.Info.Number}}</dd></div>
+    <div><dt>Build</dt><dd class="mono">{{if .Data.Info.Commit}}{{.Data.Info.Commit}}{{else}}unknown{{end}}{{if .Data.Info.Modified}} (modified){{end}}</dd></div>
+    {{with .Data.Info.BuiltAt}}<div><dt>Commit time</dt><dd>{{.}}</dd></div>{{end}}
+    {{with .Data.Info.GoVersion}}<div><dt>Built with</dt><dd>{{.}}</dd></div>{{end}}
+  </dl>
+</section>
+<section class="card">
+  <h2>Open source</h2>
+  <p>Open Rescue is free software under the GNU AGPL-3.0 license. Your rescue owns its data.</p>
+</section>
+{{end}}

@@ -46,6 +46,47 @@ var roleOptions = []Option{
 	{"admin", "Admin: everything, including settings and reports"},
 }
 
+// Labels for species/trait enums. Values come from internal/library.
+var (
+	groupLabels = map[string]string{
+		"reptile": "Reptiles", "amphibian": "Amphibians", "mammal": "Mammals",
+		"bird": "Birds", "fish": "Fish", "invertebrate": "Invertebrates",
+	}
+	variantLabels = map[string]string{
+		"morph": "Morphs (genes)", "locality": "Localities", "breed": "Breeds", "none": "No variants",
+	}
+	traitHeadings = map[string]string{"morph": "Morph genes", "locality": "Localities", "breed": "Breeds"}
+	inheritLabels = map[string]string{
+		"recessive": "Recessive", "codominant": "Incomplete dominant (co-dom)",
+		"dominant": "Dominant", "polygenic": "Line-bred",
+	}
+	skillLabels = map[string]string{"1": "Beginner", "2": "Intermediate", "3": "Experienced only"}
+	uvbLabels   = map[string]string{"none": "Not needed", "low": "Low", "medium": "Medium", "high": "High"}
+	dietLabels  = map[string]string{
+		"insectivore": "Insectivore", "carnivore": "Carnivore", "herbivore": "Herbivore",
+		"omnivore": "Omnivore", "frugivore": "Frugivore", "piscivore": "Fish eater",
+	}
+	locationKinds = []Option{
+		{"room", "Room or area"}, {"enclosure", "Enclosure (tank, tub, cage, pen)"}, {"offsite", "Offsite (vet, store, event)"},
+	}
+)
+
+func labelOr(m map[string]string, k string) string {
+	if v, ok := m[k]; ok {
+		return v
+	}
+	return k
+}
+
+// optionsFrom builds select options from enum values and a label map.
+func optionsFrom(values []string, labels map[string]string) []Option {
+	out := make([]Option, 0, len(values))
+	for _, v := range values {
+		out = append(out, Option{v, labelOr(labels, v)})
+	}
+	return out
+}
+
 func validOption(opts []Option, v string) bool {
 	for _, o := range opts {
 		if o.Value == v {

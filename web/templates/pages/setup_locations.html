@@ -1,0 +1,18 @@
+{{define "content"}}
+<section class="card narrow">
+  <p class="eyebrow">Setup · Step 4 of 4 · Optional</p>
+  <h1>Where do animals live?</h1>
+  <p class="lead">List your rooms or areas, one per line. You can add the enclosures inside them later in Settings → Locations.</p>
+  <form method="post" action="/setup/locations" class="stack">
+    <label class="field">
+      <span class="label">Rooms and areas</span>
+      <textarea name="rooms" rows="6" placeholder="Reptile room&#10;Quarantine room&#10;Front office">{{.Form.rooms}}</textarea>
+      {{with .Errors.rooms}}<span class="error">{{.}}</span>{{end}}
+    </label>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Finish</button>
+      <a class="btn btn-quiet" href="/">Skip for now</a>
+    </div>
+  </form>
+</section>
+{{end}}

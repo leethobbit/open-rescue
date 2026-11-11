@@ -160,6 +160,66 @@ func (a *App) setupRescueSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setupDone.Store(true) // from now on the setup code is never checked again
+	http.Redirect(w, r, "/setup/species", http.StatusSeeOther)
+}
+
+// Steps 3 and 4 are optional: the app is fully usable after step 2, and the
+// Today checklist links back here for anything skipped.
+
+func (a *App) setupSpeciesForm(w http.ResponseWriter, r *http.Request) {
+	a.pickerPage(w, r, "setup_species", true)
+}
+
+func (a *App) setupSpeciesSubmit(w http.ResponseWriter, r *http.Request) {
+	if _, err := a.savePicker(r); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/setup/locations", http.StatusSeeOther)
+}
+
+func (a *App) setupLocationsForm(w http.ResponseWriter, r *http.Request) {
+	a.render(w, r, http.StatusOK, "setup_locations", Page{Title: "Where animals live"})
+}
+
+func (a *App) setupLocationsSubmit(w http.ResponseWriter, r *http.Request) {
+	var names []string
+	seen := map[string]bool{}
+	for _, l := range strings.Split(r.PostFormValue("rooms"), "\n") {
+		l = strings.TrimSpace(l)
+		if l == "" || seen[strings.ToLower(l)] {
+			continue
+		}
+		if len([]rune(l)) > 80 {
+			l = string([]rune(l)[:80])
+		}
+		seen[strings.ToLower(l)] = true
+		names = append(names, l)
+	}
+	if len(names) > 50 {
+		a.render(w, r, http.StatusUnprocessableEntity, "setup_locations", Page{Title: "Where animals live",
+			Form:   map[string]string{"rooms": r.PostFormValue("rooms")},
+			Errors: map[string]string{"rooms": "That's a lot! Add up to 50 here; you can add more later in Settings."}})
+		return
+	}
+	u := currentUser(r)
+	now := a.now()
+	err := a.store.InTx(r.Context(), func(tx *sql.Tx) error {
+		for _, n := range names {
+			id, err := a.store.CreateLocation(r.Context(), tx, store.Location{Name: n, Kind: "room"}, now)
+			if err != nil {
+				return err
+			}
+			if err := a.store.Audit(r.Context(), tx, now, u.ID, store.ActionCreate, "location", id, "Added location "+n); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	a.flash(w, r, "You're all set. Welcome to Open Rescue!")
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

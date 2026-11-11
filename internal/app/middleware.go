@@ -112,8 +112,9 @@ func securityHeaders(next http.Handler) http.Handler {
 
 func cacheStatic(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "vendor/") {
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable") // versioned filenames
+		// Vendored files have versions in their names; our own CSS/JS carry ?v=<content hash>.
+		if strings.HasPrefix(r.URL.Path, "vendor/") || r.URL.Query().Get("v") != "" {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		} else {
 			w.Header().Set("Cache-Control", "public, max-age=300")
 		}

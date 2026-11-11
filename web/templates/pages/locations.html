@@ -1,0 +1,85 @@
+{{define "content"}}
+<header class="page-head"><h1>Settings</h1></header>
+{{template "settingsnav" .}}
+
+<section class="card">
+  <h2>Add a place</h2>
+  <p class="muted">Rooms or areas, the enclosures inside them, and offsite places like your vet. Foster homes are added as people later.</p>
+  <form method="post" action="/settings/locations" class="stack">
+    <div class="grid-2">
+      <label class="field"><span class="label">Name</span>
+        <input name="name" value="{{.Form.name}}" required maxlength="80" placeholder="For example: Reptile room, Tank 4">
+        {{with .Errors.name}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">What is it?</span>
+        <select name="kind">{{range .Data.Kinds}}<option value="{{.Value}}"{{if eq .Value $.Form.kind}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Errors.kind}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Inside</span>
+        <select name="parent_id">
+          <option value="">Not inside another place</option>
+          {{range .Data.Parents}}<option value="{{.ID}}"{{if eq (printf "%d" .ID) $.Form.parent_id}} selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+        {{with .Errors.parent_id}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Capacity</span>
+        <span class="hint">Optional: how many animals fit.</span>
+        <input name="capacity" value="{{.Form.capacity}}" inputmode="numeric">
+        {{with .Errors.capacity}}<span class="error">{{.}}</span>{{end}}</label>
+    </div>
+    <label class="field"><span class="label">Notes</span><input name="notes" value="{{.Form.notes}}" maxlength="1000"></label>
+    <div class="actions"><button class="btn btn-primary" type="submit">Add</button></div>
+  </form>
+</section>
+
+{{if .Data.Tree}}
+<section class="card">
+  <h2>Your places</h2>
+  <ul class="rows">
+    {{range .Data.Tree}}
+    {{template "locationrow" (locRow .Location $)}}
+    {{if .Children}}
+    <li class="nested"><ul class="rows">{{range .Children}}{{template "locationrow" (locRow . $)}}{{end}}</ul></li>
+    {{end}}
+    {{end}}
+  </ul>
+</section>
+{{else}}
+<section class="card empty">
+  <div class="empty-icon">{{template "icon" "home"}}</div>
+  <h2>No places yet</h2>
+  <p class="muted">Add the rooms where animals live. You can add the enclosures inside each room too, which helps volunteers find animals.</p>
+</section>
+{{end}}
+
+{{if .Data.Archived}}
+<details class="card">
+  <summary><strong>Archived places ({{len .Data.Archived}})</strong></summary>
+  <ul class="rows">{{range .Data.Archived}}{{template "locationrow" (locRow . $)}}{{end}}</ul>
+</details>
+{{end}}
+{{end}}
+
+{{define "locationrow"}}
+<li class="row{{if not .Loc.Active}} is-inactive{{end}}">
+  <details class="row-edit">
+    <summary>
+      <strong>{{.Loc.Name}}</strong>
+      <small class="muted">{{if eq .Loc.Kind "room"}}Room{{else if eq .Loc.Kind "enclosure"}}Enclosure{{else}}Offsite{{end}}{{with .Loc.Capacity}} · fits {{.}}{{end}}{{with .Loc.Notes}} · {{.}}{{end}}</small>
+    </summary>
+    <form method="post" action="/settings/locations/{{.Loc.ID}}" class="stack">
+      <div class="grid-2">
+        <label class="field"><span class="label">Name</span><input name="name" value="{{.Loc.Name}}" required maxlength="80"></label>
+        <label class="field"><span class="label">What is it?</span>
+          <select name="kind">{{range .Page.Data.Kinds}}<option value="{{.Value}}"{{if eq .Value $.Loc.Kind}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+        <label class="field"><span class="label">Inside</span>
+          <select name="parent_id">
+            <option value="">Not inside another place</option>
+            {{range .Page.Data.Parents}}{{if ne .ID $.Loc.ID}}<option value="{{.ID}}"{{if eq .ID $.Loc.ParentID}} selected{{end}}>{{.Name}}</option>{{end}}{{end}}
+          </select></label>
+        <label class="field"><span class="label">Capacity</span><input name="capacity" value="{{with .Loc.Capacity}}{{.}}{{end}}" inputmode="numeric"></label>
+      </div>
+      <label class="field"><span class="label">Notes</span><input name="notes" value="{{.Loc.Notes}}" maxlength="1000"></label>
+      <label class="choice"><input type="checkbox" name="active" value="1"{{if .Loc.Active}} checked{{end}}> In use (untick to archive)</label>
+      <div class="actions"><button class="btn btn-primary btn-small" type="submit">Save</button></div>
+    </form>
+  </details>
+</li>
+{{end}}

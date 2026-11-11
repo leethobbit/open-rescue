@@ -13,9 +13,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/leethobbit/open-rescue/internal/auth"
 	"github.com/leethobbit/open-rescue/internal/db"
+	"github.com/leethobbit/open-rescue/internal/library"
 	"github.com/leethobbit/open-rescue/internal/store"
 )
 
@@ -39,7 +41,15 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	a, err := New(ctx, store.New(d), auth.Hasher{Iterations: 1000}, log, Config{SetupCode: testSetupCode})
+	st := store.New(d)
+	lib, hash, err := library.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.SyncLibrary(ctx, lib, hash, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	a, err := New(ctx, st, auth.Hasher{Iterations: 1000}, log, Config{SetupCode: testSetupCode}, lib)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +119,7 @@ func (h *harness) setupRescue() *http.Client {
 	}), http.StatusSeeOther, "/setup/rescue")
 	expect(h.t, h.post(c, "/setup/rescue", url.Values{
 		"org_name": {"Scales & Tails Rescue"}, "timezone": {"America/New_York"}, "units": {"us"}, "currency": {"USD"},
-	}), http.StatusSeeOther, "/")
+	}), http.StatusSeeOther, "/setup/species")
 	return c
 }
 

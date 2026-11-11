@@ -3,6 +3,8 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -12,7 +14,9 @@ import (
 	"time"
 
 	"github.com/leethobbit/open-rescue/internal/auth"
+	"github.com/leethobbit/open-rescue/internal/library"
 	"github.com/leethobbit/open-rescue/internal/store"
+	"github.com/leethobbit/open-rescue/internal/version"
 	"github.com/leethobbit/open-rescue/web"
 )
 
@@ -44,15 +48,35 @@ type App struct {
 	limiter   *auth.Limiter
 	now       func() time.Time
 	setupDone atomic.Bool
+	library   map[string]library.Species // by key, for "revert to library version"
+	assetV    string                     // content hash appended to CSS/JS URLs to bust caches
+}
+
+// assetHash fingerprints the app's own static files so a new build's CSS/JS
+// is fetched immediately even though browsers cache static files for a year.
+func assetHash(static fs.FS) (string, error) {
+	h := sha256.New()
+	for _, name := range []string{"css/app.css", "js/app.js"} {
+		b, err := fs.ReadFile(static, name)
+		if err != nil {
+			return "", fmt.Errorf("hashing %s: %w", name, err)
+		}
+		h.Write(b)
+	}
+	return hex.EncodeToString(h.Sum(nil))[:10], nil
 }
 
 // New builds the app, parses templates and reads the setup state.
-func New(ctx context.Context, st *store.Store, hasher auth.Hasher, log *slog.Logger, cfg Config) (*App, error) {
+func New(ctx context.Context, st *store.Store, hasher auth.Hasher, log *slog.Logger, cfg Config, lib []library.Species) (*App, error) {
 	static, err := fs.Sub(web.FS, "static")
 	if err != nil {
 		return nil, fmt.Errorf("static fs: %w", err)
 	}
 	pages, err := parsePages(web.FS)
+	if err != nil {
+		return nil, err
+	}
+	assetV, err := assetHash(static)
 	if err != nil {
 		return nil, err
 	}
@@ -65,6 +89,11 @@ func New(ctx context.Context, st *store.Store, hasher auth.Hasher, log *slog.Log
 		static:  static,
 		limiter: auth.NewLimiter(10, 15*time.Minute),
 		now:     time.Now,
+		library: make(map[string]library.Species, len(lib)),
+		assetV:  assetV,
+	}
+	for _, sp := range lib {
+		a.library[sp.Key] = sp
 	}
 	org, err := st.Org(ctx)
 	if err != nil {
@@ -104,6 +133,28 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /settings/team/{id}", a.require(store.RoleAdmin, a.teamUpdate))
 	mux.Handle("POST /settings/team/{id}/reset", a.require(store.RoleAdmin, a.teamReset))
 	mux.Handle("GET /settings/activity", a.require(store.RoleAdmin, a.activityPage))
+	mux.Handle("GET /about", a.require(store.RoleVolunteer, a.aboutPage))
+
+	// M2: species library, traits, locations, setup steps 3-4.
+	mux.Handle("GET /setup/species", a.require(store.RoleAdmin, a.setupSpeciesForm))
+	mux.Handle("POST /setup/species", a.require(store.RoleAdmin, a.setupSpeciesSubmit))
+	mux.Handle("GET /setup/locations", a.require(store.RoleAdmin, a.setupLocationsForm))
+	mux.Handle("POST /setup/locations", a.require(store.RoleAdmin, a.setupLocationsSubmit))
+	mux.Handle("GET /species/{id}", a.require(store.RoleVolunteer, a.speciesPage))
+	mux.Handle("GET /settings/species", a.require(store.RoleAdmin, a.speciesList))
+	mux.Handle("GET /settings/species/library", a.require(store.RoleAdmin, a.speciesLibraryForm))
+	mux.Handle("POST /settings/species/library", a.require(store.RoleAdmin, a.speciesLibrarySubmit))
+	mux.Handle("GET /settings/species/new", a.require(store.RoleAdmin, a.speciesNewForm))
+	mux.Handle("POST /settings/species/new", a.require(store.RoleAdmin, a.speciesNewSubmit))
+	mux.Handle("GET /settings/species/{id}/edit", a.require(store.RoleAdmin, a.speciesEditForm))
+	mux.Handle("POST /settings/species/{id}/edit", a.require(store.RoleAdmin, a.speciesEditSubmit))
+	mux.Handle("POST /settings/species/{id}/revert", a.require(store.RoleAdmin, a.speciesRevert))
+	mux.Handle("POST /settings/species/{id}/active", a.require(store.RoleAdmin, a.speciesToggleActive))
+	mux.Handle("POST /settings/species/{id}/traits", a.require(store.RoleAdmin, a.traitCreate))
+	mux.Handle("POST /settings/traits/{id}", a.require(store.RoleAdmin, a.traitUpdate))
+	mux.Handle("GET /settings/locations", a.require(store.RoleAdmin, a.locationsPage))
+	mux.Handle("POST /settings/locations", a.require(store.RoleAdmin, a.locationCreate))
+	mux.Handle("POST /settings/locations/{id}", a.require(store.RoleAdmin, a.locationUpdate))
 
 	mux.HandleFunc("/", a.notFound)
 
@@ -124,6 +175,15 @@ func (a *App) healthz(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	fmt.Fprintln(w, "ok")
+	fmt.Fprintln(w, "version:", version.Get().String())
+}
+
+type aboutData struct {
+	Info version.Info
+}
+
+func (a *App) aboutPage(w http.ResponseWriter, r *http.Request) {
+	a.render(w, r, http.StatusOK, "about", Page{Title: "About Open Rescue", Data: aboutData{version.Get()}})
 }
 
 // PurgeSessionsLoop deletes expired sessions hourly until ctx is done.

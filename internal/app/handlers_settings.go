@@ -19,7 +19,7 @@ func (a *App) settingsForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	form := orgToForm(org)
-	a.render(w, r, http.StatusOK, "settings", Page{Title: "Settings", Active: "settings", Org: org,
+	a.render(w, r, http.StatusOK, "settings", Page{Title: "Settings", Active: "settings", Sub: "details", Org: org,
 		Form: form, Data: newOrgFormData(org.TimeZone)})
 }
 
@@ -27,7 +27,7 @@ func (a *App) settingsSubmit(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	org, form, errs := parseOrgForm(r)
 	if len(errs) > 0 {
-		a.render(w, r, http.StatusUnprocessableEntity, "settings", Page{Title: "Settings", Active: "settings",
+		a.render(w, r, http.StatusUnprocessableEntity, "settings", Page{Title: "Settings", Active: "settings", Sub: "details",
 			Form: form, Errors: errs, Data: newOrgFormData(form["timezone"])})
 		return
 	}
@@ -74,7 +74,7 @@ func (a *App) teamPage(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	a.render(w, r, http.StatusOK, "team", Page{Title: "Team", Active: "settings", Data: d})
+	a.render(w, r, http.StatusOK, "team", Page{Title: "Team", Active: "settings", Sub: "team", Data: d})
 }
 
 func (a *App) linkFor(r *http.Request, token string) string {
@@ -104,7 +104,7 @@ func (a *App) teamInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(errs) > 0 {
-		a.render(w, r, http.StatusUnprocessableEntity, "team", Page{Title: "Team", Active: "settings", Data: d,
+		a.render(w, r, http.StatusUnprocessableEntity, "team", Page{Title: "Team", Active: "settings", Sub: "team", Data: d,
 			Errors: errs, Form: map[string]string{"email": email, "role": string(role)}})
 		return
 	}
@@ -134,7 +134,7 @@ func (a *App) teamInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.NewLink, d.NewLinkFor, d.NewLinkKind = a.linkFor(r, token), email, store.InviteKindInvite
-	a.render(w, r, http.StatusOK, "team", Page{Title: "Team", Active: "settings", Data: d})
+	a.render(w, r, http.StatusOK, "team", Page{Title: "Team", Active: "settings", Sub: "team", Data: d})
 }
 
 func (a *App) teamRevokeInvite(w http.ResponseWriter, r *http.Request) {
@@ -270,7 +270,7 @@ func (a *App) teamReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.NewLink, d.NewLinkFor, d.NewLinkKind = a.linkFor(r, token), target.DisplayName, store.InviteKindReset
-	a.render(w, r, http.StatusOK, "team", Page{Title: "Team", Active: "settings", Data: d})
+	a.render(w, r, http.StatusOK, "team", Page{Title: "Team", Active: "settings", Sub: "team", Data: d})
 }
 
 func (a *App) activityPage(w http.ResponseWriter, r *http.Request) {
@@ -279,5 +279,5 @@ func (a *App) activityPage(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	a.render(w, r, http.StatusOK, "activity", Page{Title: "Activity", Active: "settings", Data: entries})
+	a.render(w, r, http.StatusOK, "activity", Page{Title: "Activity", Active: "settings", Sub: "activity", Data: entries})
 }

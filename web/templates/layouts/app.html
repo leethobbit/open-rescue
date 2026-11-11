@@ -26,6 +26,7 @@
           <span class="me-text"><strong>{{.User.DisplayName}}</strong><small>{{roleLabel .User.Role}}</small></span>
         </a>
         <form method="post" action="/logout"><button class="btn-link" type="submit">Sign out</button></form>
+        <a class="version" href="/about" title="Version info for problem reports">Open Rescue {{.Version}}</a>
       </div>
     </aside>
 
@@ -40,6 +41,7 @@
       <main class="main" id="main">
         {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
         {{template "content" .}}
+        <footer class="page-foot mobile-only"><a class="version" href="/about">Open Rescue {{.Version}}</a></footer>
       </main>
     </div>
 
