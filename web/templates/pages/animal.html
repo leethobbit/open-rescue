@@ -114,6 +114,147 @@
   {{end}}
 </section>
 
+<section class="card" id="medical">
+  {{$m := $d.Medical}}
+  <h2>Medical</h2>
+
+  {{range $m.Treatments}}{{if .Active}}
+  <div class="med-block">
+    <p><strong>{{.Drug}}</strong> {{.Dose}} <span class="muted">· {{.RouteText}} · {{.Frequency}} · {{.Given}} of {{.DosesTotal}} given{{if .Skipped}}, {{.Skipped}} skipped{{end}}</span></p>
+    {{with .Notes}}<p class="note">{{.}}</p>{{end}}
+    <ul class="rows">
+      {{range .Next}}
+      <li class="row dose-row{{if .Late}} is-overdue{{end}}">
+        <div class="row-main"><small class="{{if .Late}}text-warn{{else}}muted{{end}}">{{if .Late}}Late: was due{{else}}Due{{end}} {{.When}}</small></div>
+        {{if .CanGive}}
+        <div class="feed-actions">
+          <form method="post" action="/doses/{{.ID}}/give"><button class="btn quick quick-fed" type="submit">Given</button></form>
+          <details class="skipbox"><summary class="btn quick">Skip</summary>
+            <form method="post" action="/doses/{{.ID}}/skip" class="stack">
+              <input name="note" placeholder="Why?" maxlength="500" aria-label="Reason">
+              <button class="btn btn-small" type="submit">Skip this dose</button>
+            </form>
+          </details>
+        </div>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+    {{if .MoreLater}}<p class="muted small">…and {{.MoreLater}} more dose{{if ne .MoreLater 1}}s{{end}} after that.</p>{{end}}
+    {{with .LastGiven}}<p class="muted small">Last given {{.}}</p>{{end}}
+    {{if $m.CanStaff}}
+    <form method="post" action="/treatments/{{.ID}}/stop" data-confirm="Stop this treatment and remove the remaining doses?">
+      <button class="btn-link small" type="submit">Stop this treatment early</button>
+    </form>
+    {{end}}
+  </div>
+  {{end}}{{end}}
+
+  <h3 class="subhead">Vaccines and recurring care</h3>
+  {{if $m.Recurring}}
+  <ul class="rows">
+    {{range $m.Recurring}}
+    <li class="row{{if not .Active}} is-inactive{{end}}">
+      <div class="row-main"><div>
+        <strong>{{.Name}}</strong> <small class="muted">every {{.IntervalDays}} days</small>
+        <small class="block {{if and .Active (lt .NextDue $d.Today)}}text-warn{{else}}muted{{end}}">
+          {{if not .Active}}Not tracked{{else if lt .NextDue $d.Today}}Overdue since {{day .NextDue}}{{else if eq .NextDue $d.Today}}Due today{{else}}Next due {{day .NextDue}}{{end}}{{with .LastDone}} · last done {{day .}}{{end}}
+        </small>
+      </div></div>
+      {{if $m.CanStaff}}
+      {{if .Active}}<form method="post" action="/recurring/{{.ID}}/done"><button class="btn btn-small" type="submit">Done today</button></form>{{end}}
+      <details class="row-edit compact-edit">
+        <summary></summary>
+        <form method="post" action="/recurring/{{.ID}}" class="stack">
+          <div class="grid-2">
+            <label class="field"><span class="label">Name</span><input name="name" value="{{.Name}}" required maxlength="120"></label>
+            <label class="field"><span class="label">Every … days</span><input name="interval_days" value="{{.IntervalDays}}" inputmode="numeric"></label>
+            <label class="field"><span class="label">Next due</span><input type="date" name="next_due" value="{{.NextDue}}"></label>
+          </div>
+          <label class="choice"><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> Keep tracking this</label>
+          <div class="actions"><button class="btn btn-primary btn-small" type="submit">Save</button></div>
+        </form>
+      </details>
+      {{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{else}}<p class="muted">None set up.</p>{{end}}
+
+  <h3 class="subhead">Exams</h3>
+  {{if $m.Exams}}
+  <ol class="timeline">
+    {{range $m.Exams}}
+    <li class="tl tl-event">
+      <div class="tl-main">
+        <strong>{{day .ExamDate}}{{with .Examiner}} · {{.}}{{end}}</strong>{{if .VetCleared}} <span class="badge badge-ok">Vet cleared</span>{{end}}
+        {{with .Findings}}<p class="tl-detail"><span class="muted">Findings:</span> {{.}}</p>{{end}}
+        {{with .Assessment}}<p class="tl-detail"><span class="muted">Assessment:</span> {{.}}</p>{{end}}
+        {{with .Plan}}<p class="tl-detail"><span class="muted">Plan:</span> {{.}}</p>{{end}}
+        <small class="muted">{{with .NextCheckDate}}Recheck {{day .}} · {{end}}{{with .CreatedBy}}entered by {{.}}{{end}}</small>
+      </div>
+    </li>
+    {{end}}
+  </ol>
+  {{else}}<p class="muted">No exams recorded.</p>{{end}}
+
+  {{if $m.CanStaff}}
+  <div class="actions med-actions">
+    <details class="addbox">
+      <summary class="btn btn-small">Record an exam</summary>
+      <form method="post" action="/animals/{{$a.ID}}/exams" class="stack">
+        <div class="grid-2">
+          <label class="field"><span class="label">Date</span><input type="date" name="exam_date" value="{{$d.Today}}" max="{{$d.Today}}"></label>
+          <label class="field"><span class="label">Examined by</span><input name="examiner" maxlength="120" placeholder="Vet or staff name"></label>
+          <div class="field"><span class="label">Weight</span>
+            <div class="inline-pair"><input name="weight" inputmode="decimal" aria-label="Weight">
+              <select name="weight_unit" aria-label="Weight unit">{{range $d.WeightUnits}}<option{{if eq . $d.DefaultUnit}} selected{{end}}>{{.}}</option>{{end}}</select></div></div>
+          <label class="field"><span class="label">Next check</span><input type="date" name="next_check_date"></label>
+        </div>
+        <label class="field"><span class="label">Findings</span><textarea name="findings" rows="2"></textarea></label>
+        <label class="field"><span class="label">Assessment</span><textarea name="assessment" rows="2"></textarea></label>
+        <label class="field"><span class="label">Plan</span><textarea name="plan" rows="2"></textarea></label>
+        <label class="choice"><input type="checkbox" name="vet_cleared" value="1"> Vet cleared</label>
+        {{if or (eq $a.Status "quarantine") (eq $a.Status "medical_hold")}}
+        <label class="choice"><input type="checkbox" name="set_available" value="1"> Also mark {{$a.DisplayName}} as available</label>
+        {{end}}
+        <div class="actions"><button class="btn btn-primary" type="submit">Save exam</button></div>
+      </form>
+    </details>
+    <details class="addbox">
+      <summary class="btn btn-small">Start a treatment</summary>
+      <form method="post" action="/animals/{{$a.ID}}/treatments" class="stack">
+        <div class="grid-2">
+          <label class="field"><span class="label">Medication</span><input name="drug" required maxlength="120" placeholder="For example: Baytril"></label>
+          <label class="field"><span class="label">Dose</span><input name="dose" maxlength="120" placeholder="For example: 0.1 ml"></label>
+          <label class="field"><span class="label">How it's given</span>
+            <select name="route">{{range $m.Routes}}<option value="{{.Value}}">{{.Label}}</option>{{end}}</select></label>
+          <label class="field"><span class="label">How often</span>
+            <select name="frequency">{{range $m.Freqs}}<option value="{{.Value}}">{{.Label}}</option>{{end}}</select></label>
+          <label class="field"><span class="label">For how many days</span><input name="days" value="10" inputmode="numeric"></label>
+          <label class="field"><span class="label">First dose</span><span class="hint">Leave as now, or set a later time.</span>
+            <input type="datetime-local" name="start" value="{{$m.NowLocal}}"></label>
+          <label class="field"><span class="label">Prescribed by</span><input name="prescribed_by" maxlength="120"></label>
+        </div>
+        <label class="field"><span class="label">Instructions</span><textarea name="notes" rows="2" placeholder="For example: give with food, warm soak after"></textarea></label>
+        <div class="actions"><button class="btn btn-primary" type="submit">Schedule doses</button></div>
+      </form>
+    </details>
+    <details class="addbox">
+      <summary class="btn btn-small">Add recurring care</summary>
+      <form method="post" action="/animals/{{$a.ID}}/recurring" class="stack">
+        <div class="grid-2">
+          <label class="field"><span class="label">What</span><input name="name" required maxlength="120" placeholder="For example: Fecal test, Nail trim"></label>
+          <label class="field"><span class="label">Every … days</span><input name="interval_days" inputmode="numeric" placeholder="365"></label>
+          <label class="field"><span class="label">First due</span><input type="date" name="next_due" value="{{$d.Today}}"></label>
+        </div>
+        <div class="actions"><button class="btn btn-primary" type="submit">Add</button></div>
+      </form>
+    </details>
+  </div>
+  {{end}}
+</section>
+
 <section class="card">
   <h2>Details</h2>
   <dl class="facts">

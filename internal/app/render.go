@@ -41,6 +41,7 @@ var pageLayouts = map[string]string{
 	"animal_form":     "app",
 	"trait_fields":    "fragment",
 	"backups":         "app",
+	"medical":         "app",
 }
 
 // Page is the data every template receives.
@@ -68,6 +69,12 @@ type traitRowData struct {
 	Page  Page
 }
 
+type doseRowData struct {
+	Dose       doseView
+	Return     string // where to go after giving: today, medical, or "" for the animal page
+	ShowAnimal bool
+}
+
 type locRowData struct {
 	Loc  store.Location
 	Page Page
@@ -88,6 +95,7 @@ type navEntry struct {
 var navEntries = []navEntry{
 	{NavItem{"today", "Today", "/", "home"}, store.RoleVolunteer},
 	{NavItem{"animals", "Animals", "/animals", "paw"}, store.RoleVolunteer},
+	{NavItem{"medical", "Medical", "/medical", "cross"}, store.RoleStaff},
 	{NavItem{"settings", "Settings", "/settings", "gear"}, store.RoleAdmin},
 }
 
@@ -151,13 +159,28 @@ var funcs = template.FuncMap{
 	"feeInput":      units.MoneyInput,
 	"traitRow":      func(t store.Trait, p Page) traitRowData { return traitRowData{Trait: t, Page: p} },
 	"locRow":        func(l store.Location, p Page) locRowData { return locRowData{Loc: l, Page: p} },
-	"statusLabel":   func(s string) string { return labelOr(statusLabels, s) },
-	"since":         func(stored, tz string) string { return ago(stored, time.Now(), tz) },
+	"doseRow": func(d doseView, ret string, showAnimal bool) doseRowData {
+		return doseRowData{Dose: d, Return: ret, ShowAnimal: showAnimal}
+	},
+	"statusLabel": func(s string) string { return labelOr(statusLabels, s) },
+	"since":       func(stored, tz string) string { return ago(stored, time.Now(), tz) },
 	"kb": func(b int64) string {
 		if b >= 1<<20 {
 			return fmt.Sprintf("%.1f MB", float64(b)/(1<<20))
 		}
 		return fmt.Sprintf("%d KB", (b+1023)/1024)
+	},
+	// stamp renders a stored UTC timestamp in the rescue's time zone.
+	"stamp": func(stored, tz string) string {
+		t, err := store.ParseTime(stored)
+		if err != nil || t.IsZero() {
+			return ""
+		}
+		loc, err := time.LoadLocation(tz)
+		if err != nil {
+			loc = time.UTC
+		}
+		return t.In(loc).Format("Mon Jan 2, 3:04 PM")
 	},
 	// inTZ renders a time in the rescue's time zone.
 	"inTZ": func(t time.Time, tz string) string {
@@ -186,6 +209,7 @@ var funcs = template.FuncMap{
 	"intakeTypes": func() []Option { return intakeTypes },
 	"conditions":  func() []Option { return conditionOptions },
 	"sexes":       func() []Option { return sexOptions },
+	"routes":      func() []Option { return routeOptions },
 	"deref": func(p *int) int {
 		if p == nil {
 			return 0

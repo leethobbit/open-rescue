@@ -46,6 +46,9 @@ type todayData struct {
 	Checklist     []checklistItem
 	ChecklistDone bool
 	CanIntake     bool
+	Doses         []doseView
+	RecurringDue  []store.DueRecurring
+	IsStaff       bool
 }
 
 func greeting(now time.Time, loc *time.Location) string {
@@ -206,6 +209,22 @@ func (a *App) today(w http.ResponseWriter, r *http.Request) {
 			label = "No place set"
 		}
 		d.FeedAreas = append(d.FeedAreas, feedArea{Name: label, Rows: rows})
+	}
+
+	// Medications due by the end of today (overdue ones included), for everyone.
+	doses, err := a.store.DosesDue(ctx, midnightIn(now, loc).AddDate(0, 0, 1))
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	d.Doses = a.doseViews(doses, now, org)
+	// Recurring care due today or overdue, for staff.
+	d.IsStaff = u.Role.AtLeast(store.RoleStaff)
+	if d.IsStaff {
+		if d.RecurringDue, err = a.store.RecurringDue(ctx, todayIn(now, org)); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
 	}
 
 	if u.Role.AtLeast(store.RoleAdmin) {

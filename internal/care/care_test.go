@@ -58,3 +58,25 @@ func TestWeightDrop(t *testing.T) {
 		}
 	}
 }
+
+func TestDoseSchedule(t *testing.T) {
+	cases := []struct{ every, days, want int }{
+		{24, 10, 10}, // once a day for 10 days
+		{12, 10, 20}, // twice a day
+		{8, 7, 21},   // three times a day for a week
+		{48, 10, 5},  // every other day
+		{72, 10, 4},  // every 3 days: day 0, 3, 6, 9
+		{24, 0, 1},   // a single dose
+		{1, 365, MaxDoses},
+	}
+	for _, c := range cases {
+		if got := DoseCount(c.every, c.days); got != c.want {
+			t.Errorf("DoseCount(%d h, %d days) = %d, want %d", c.every, c.days, got, c.want)
+		}
+	}
+	start := time.Date(2026, 11, 1, 8, 0, 0, 0, time.UTC)
+	times := DoseTimes(start, 12, 3)
+	if len(times) != 3 || !times[2].Equal(start.Add(24*time.Hour)) {
+		t.Errorf("DoseTimes = %v", times)
+	}
+}

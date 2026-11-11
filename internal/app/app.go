@@ -184,6 +184,18 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /animals/{id}/photos/{fid}/delete", a.require(store.RoleStaff, a.photoDelete))
 	mux.Handle("GET /files/{id}", a.require(store.RoleVolunteer, a.serveFile))
 
+	// M5: medical.
+	mux.Handle("GET /medical", a.require(store.RoleStaff, a.medicalPage))
+	mux.Handle("POST /animals/{id}/exams", a.require(store.RoleStaff, a.examCreate))
+	mux.Handle("POST /animals/{id}/treatments", a.require(store.RoleStaff, a.treatmentCreate))
+	mux.Handle("POST /treatments/{id}/stop", a.require(store.RoleStaff, a.treatmentStop))
+	mux.Handle("POST /doses/{id}/give", a.require(store.RoleVolunteer, a.doseRecord(false)))
+	mux.Handle("POST /doses/{id}/skip", a.require(store.RoleVolunteer, a.doseRecord(true)))
+	mux.Handle("POST /doses/{id}/undo", a.require(store.RoleStaff, a.doseUndo))
+	mux.Handle("POST /animals/{id}/recurring", a.require(store.RoleStaff, a.recurringCreate))
+	mux.Handle("POST /recurring/{id}/done", a.require(store.RoleStaff, a.recurringDone))
+	mux.Handle("POST /recurring/{id}", a.require(store.RoleStaff, a.recurringUpdate))
+
 	mux.HandleFunc("/", a.notFound)
 
 	var h http.Handler = mux

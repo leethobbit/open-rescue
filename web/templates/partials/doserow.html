@@ -1,0 +1,34 @@
+{{/* One pending medication dose with Give / Skip. Data is doseRowData. */}}
+{{define "doserow"}}
+<li class="row dose-row{{if .Dose.Late}} is-overdue{{end}}">
+  {{if .ShowAnimal}}
+  <a class="row-link" href="/animals/{{.Dose.Animal.ID}}#medical">
+    {{template "minithumb" .Dose.Animal}}
+    <span class="row-main"><span>
+      <strong>{{.Dose.Animal.DisplayName}}</strong> <small class="muted">{{.Dose.Animal.SpeciesName}}{{with .Dose.Animal.Place}} · {{.}}{{end}}</small>
+      <span class="block"><strong>{{.Dose.Drug}}</strong> {{.Dose.Amount}} <span class="muted">· {{optLabel routes .Dose.Route}}</span></span>
+      <small class="block {{if .Dose.Late}}text-warn{{else}}muted{{end}}">{{if .Dose.Late}}Late: was due {{.Dose.When}}{{else}}Due {{.Dose.When}}{{end}}</small>
+    </span></span>
+  </a>
+  {{else}}
+  <div class="row-main"><div>
+    <strong>{{.Dose.Drug}}</strong> {{.Dose.Amount}}
+    <small class="block {{if .Dose.Late}}text-warn{{else}}muted{{end}}">{{if .Dose.Late}}Late: was due {{.Dose.When}}{{else}}Due {{.Dose.When}}{{end}}</small>
+  </div></div>
+  {{end}}
+  <div class="feed-actions">
+    <form method="post" action="/doses/{{.Dose.ID}}/give">
+      <input type="hidden" name="return" value="{{.Return}}">
+      <button class="btn quick quick-fed" type="submit">Given</button>
+    </form>
+    <details class="skipbox">
+      <summary class="btn quick">Skip</summary>
+      <form method="post" action="/doses/{{.Dose.ID}}/skip" class="stack">
+        <input type="hidden" name="return" value="{{.Return}}">
+        <input name="note" placeholder="Why? (for example: refused, vet said to stop)" maxlength="500" aria-label="Reason">
+        <button class="btn btn-small" type="submit">Skip this dose</button>
+      </form>
+    </details>
+  </div>
+</li>
+{{end}}

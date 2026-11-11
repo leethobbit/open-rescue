@@ -45,6 +45,36 @@
 </section>
 {{end}}
 
+{{if $d.Doses}}
+<section class="card" id="meds">
+  <h2>Medications <span class="count">{{len $d.Doses}}</span></h2>
+  <ul class="rows">{{range $d.Doses}}{{template "doserow" (doseRow . "today" true)}}{{end}}</ul>
+</section>
+{{end}}
+
+{{if $d.RecurringDue}}
+<section class="card" id="recurring">
+  <h2>Vaccines and recurring care due <span class="count">{{len $d.RecurringDue}}</span></h2>
+  <ul class="rows">
+    {{range $d.RecurringDue}}
+    <li class="row">
+      <a class="row-link" href="/animals/{{.Animal.ID}}#medical">
+        {{template "minithumb" .Animal}}
+        <span class="row-main"><span>
+          <strong>{{.Animal.DisplayName}}</strong> <small class="muted">{{.Animal.SpeciesName}}</small>
+          <span class="block"><strong>{{.Name}}</strong> <small class="muted">· due {{day .NextDue}}</small></span>
+        </span></span>
+      </a>
+      <form method="post" action="/recurring/{{.ID}}/done">
+        <input type="hidden" name="return" value="today">
+        <button class="btn quick quick-fed" type="submit">Done today</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
 <section class="card" id="feeding">
   {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
   <h2>Feeding {{if $d.FeedCount}}<span class="count">{{$d.FeedCount}}</span>{{end}}</h2>

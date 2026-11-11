@@ -74,6 +74,8 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | Test a flow | Extend `internal/app/*_test.go` using the `harness` (real server, cookie jar, no auto-redirect, real library synced) |
 | Species/morph data fix | Edit `internal/library/data/*.json`; `go test ./internal/library` validates it. Never rename a `key` |
 | Temperatures / money | Store °C and cents; parse and format only with `internal/units` |
+| Change a CHECK constraint | SQLite can't ALTER it: create `x_new`, copy rows, drop, rename, recreate indexes (see `0004_medical.sql`) |
+| Forms that act from several pages | Hidden `return` field (`today`, `medical`) mapped by `returnTo()`; never redirect to a raw form value |
 
 ## Releasing a version (in order)
 

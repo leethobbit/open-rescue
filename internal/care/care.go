@@ -97,3 +97,34 @@ func WeightDrop(points []WeightPoint) (pct float64, from, to int, alert bool) {
 	pct = float64(max-latest.Grams) / float64(max) * 100
 	return pct, max, latest.Grams, pct >= WeightLossPct
 }
+
+// MaxDoses caps a single treatment so a typo can't create thousands of doses.
+const MaxDoses = 200
+
+// DoseCount is how many doses fit in a course: every everyHours for days days.
+// A course always has at least one dose.
+func DoseCount(everyHours, days int) int {
+	if everyHours <= 0 || days <= 0 {
+		return 1
+	}
+	n := (days*24 + everyHours - 1) / everyHours // ceiling
+	if n < 1 {
+		n = 1
+	}
+	if n > MaxDoses {
+		n = MaxDoses
+	}
+	return n
+}
+
+// DoseTimes lists when each dose of a course is due.
+func DoseTimes(start time.Time, everyHours, total int) []time.Time {
+	if total > MaxDoses {
+		total = MaxDoses
+	}
+	out := make([]time.Time, 0, total)
+	for i := 0; i < total; i++ {
+		out = append(out, start.Add(time.Duration(i*everyHours)*time.Hour))
+	}
+	return out
+}

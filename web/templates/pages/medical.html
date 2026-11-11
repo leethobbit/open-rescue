@@ -1,0 +1,79 @@
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head"><h1>Medical</h1></header>
+
+<section class="card" id="doses">
+  <h2>Medications due today {{if $d.Doses}}<span class="count">{{len $d.Doses}}</span>{{end}}</h2>
+  {{if $d.Doses}}
+  <ul class="rows">{{range $d.Doses}}{{template "doserow" (doseRow . "medical" true)}}{{end}}</ul>
+  {{else}}
+  <p class="muted">No medications due. Start a treatment from an animal's page and its doses show up here and on Today.</p>
+  {{end}}
+</section>
+
+<section class="card" id="recurring">
+  <h2>Vaccines and recurring care: due this week {{if $d.Recurring}}<span class="count">{{len $d.Recurring}}</span>{{end}}</h2>
+  {{if $d.Recurring}}
+  <ul class="rows">
+    {{range $d.Recurring}}
+    <li class="row">
+      <a class="row-link" href="/animals/{{.Animal.ID}}#medical">
+        {{template "minithumb" .Animal}}
+        <span class="row-main"><span>
+          <strong>{{.Animal.DisplayName}}</strong> <small class="muted">{{.Animal.SpeciesName}}</small>
+          <span class="block"><strong>{{.Name}}</strong></span>
+          <small class="block {{if lt .NextDue $d.Today}}text-warn{{else}}muted{{end}}">{{if lt .NextDue $d.Today}}Overdue since {{day .NextDue}}{{else if eq .NextDue $d.Today}}Due today{{else}}Due {{day .NextDue}}{{end}}</small>
+        </span></span>
+      </a>
+      <form method="post" action="/recurring/{{.ID}}/done">
+        <input type="hidden" name="return" value="medical">
+        <button class="btn quick quick-fed" type="submit">Done today</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted">Nothing due in the next 7 days.</p>
+  {{end}}
+</section>
+
+<section class="card" id="checks">
+  <h2>Checkups due this week {{if $d.Checks}}<span class="count">{{len $d.Checks}}</span>{{end}}</h2>
+  {{if $d.Checks}}
+  <ul class="rows">
+    {{range $d.Checks}}
+    <li class="row">
+      <a class="row-link" href="/animals/{{.Animal.ID}}#medical">
+        {{template "minithumb" .Animal}}
+        <span class="row-main"><span>
+          <strong>{{.Animal.DisplayName}}</strong> <small class="muted">{{.Animal.SpeciesName}}</small>
+          <small class="block {{if lt .Due $d.Today}}text-warn{{else}}muted{{end}}">Recheck {{if lt .Due $d.Today}}overdue since{{else}}due{{end}} {{day .Due}}</small>
+        </span></span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted">No rechecks due. Set a "next check" date when recording an exam.</p>
+  {{end}}
+</section>
+
+<section class="card" id="holds">
+  <h2>Quarantine and medical hold {{if $d.Holds}}<span class="count">{{len $d.Holds}}</span>{{end}}</h2>
+  {{if $d.Holds}}
+  <ul class="rows">
+    {{range $d.Holds}}
+    <li class="row">
+      <a class="row-link" href="/animals/{{.ID}}#medical">
+        {{template "minithumb" .}}
+        <span class="row-main"><span><strong>{{.DisplayName}}</strong> <small class="muted">{{.SpeciesName}}{{with .Place}} · {{.}}{{end}}</small></span></span>
+        <span class="badge badge-{{statusTone .Status}}">{{statusLabel .Status}}</span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted">No animals in quarantine or on medical hold.</p>
+  {{end}}
+</section>
+{{end}}

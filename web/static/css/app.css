@@ -401,3 +401,12 @@ details.card > summary { cursor: pointer; }
 .feed-row.is-overdue .mini-thumb { outline: 3px solid var(--warn-soft); }
 .empty-inline { padding: 8px 0; }
 .path { word-break: break-all; background: var(--surface-2); padding: 8px 10px; border-radius: var(--radius-sm); }
+
+/* ---------- M5: medical ---------- */
+.med-block { padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.med-actions { margin-top: 16px; }
+.dose-row { align-items: center; }
+.skipbox > summary { list-style: none; }
+.skipbox > summary::-webkit-details-marker { display: none; }
+.skipbox[open] > form { margin-top: 8px; min-width: 240px; }
+.compact-edit { width: auto; }

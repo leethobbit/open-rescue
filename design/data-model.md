@@ -53,7 +53,15 @@ M6, a "left the rescue" status is set with just a date and notes.
 | `placements` | animal_id, kind (`location`/`foster`), location_id, person_id, started_at, ended_at (history; animals.* holds the current one) |
 | `files` | owner_type, owner_id, kind (`photo`/`document`), filename, mime, bytes, path (relative to data/files), uploaded_by |
 
-## Medical (M5)
+## Medical (M5) ✅ (`0004_medical.sql`)
+
+As built: treatments store `every_hours` (presets: 6/8/12/24/48/72/168 h, or a single dose) and pre-generate
+`treatment_doses` (cap 200). Stopping a course deletes pending doses and keeps given and skipped ones. Skipped doses
+keep `given_at` NULL with `skipped = 1`. Examiner and prescriber are free text until People (M6). Recurring care
+is copied from `species_recurring` at intake, due on the intake date; the migration backfilled existing animals
+the same way. Exam weights are also written as `weight` care logs so the alerts see them. `animal_events` was
+rebuilt to add kind `medical`.
+
 
 | Table | Key columns |
 |---|---|

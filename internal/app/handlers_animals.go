@@ -477,6 +477,9 @@ func (a *App) animalNewSubmit(w http.ResponseWriter, r *http.Request) {
 		if err := a.store.SetAnimalTraits(ctx, tx, id, sp.ID, traits); err != nil {
 			return err
 		}
+		if err := a.store.CopySpeciesRecurring(ctx, tx, id, sp.ID, an.IntakeDate, now); err != nil {
+			return err
+		}
 		summary := fmt.Sprintf("Intake: %s, %s", labelOr(optionLabels(intakeTypes), an.IntakeType), sp.CommonName)
 		if err := a.store.AddAnimalEvent(ctx, tx, id, "intake", summary, u.ID, now); err != nil {
 			return err
@@ -797,6 +800,7 @@ type animalPageData struct {
 	DefaultUnit    string
 	MaxWhen        string
 	Today          string
+	Medical        animalMedical
 }
 
 func (a *App) animalPage(w http.ResponseWriter, r *http.Request) {
@@ -875,6 +879,10 @@ func (a *App) animalPage(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, it := range items {
 		d.Timeline = append(d.Timeline, a.timelineView(it, u, org, now))
+	}
+	if d.Medical, err = a.loadAnimalMedical(r, an.ID, d.CanEdit, now, org); err != nil {
+		a.serverError(w, r, err)
+		return
 	}
 	a.render(w, r, http.StatusOK, "animal", Page{Title: an.DisplayName(), Active: "animals", Org: org,
 		FlashInline: true, Data: d})
