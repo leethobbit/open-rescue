@@ -67,10 +67,22 @@ func (a *App) today(w http.ResponseWriter, r *http.Request) {
 			a.serverError(w, r, err)
 			return
 		}
+		nAnimals, err := a.store.CountAnimals(ctx)
+		if err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		nFed, err := a.store.CountCareLogs(ctx, "fed")
+		if err != nil {
+			a.serverError(w, r, err)
+			return
+		}
 		d.Checklist = []checklistItem{
 			{Label: "Set up your rescue", Href: "/settings", Done: true},
 			{Label: "Choose the species you care for", Href: "/settings/species/library", Done: nSpecies > 0},
 			{Label: "Add your rooms and enclosures", Href: "/settings/locations", Done: nLocations > 0},
+			{Label: "Add your first animal", Href: "/animals/new", Done: nAnimals > 0},
+			{Label: "Log a feeding", Href: "/animals", Done: nFed > 0},
 			{Label: "Invite your team", Href: "/settings/team", Done: n > 1 || len(invites) > 0},
 		}
 		d.ChecklistDone = true

@@ -1,0 +1,211 @@
+{{define "content"}}
+{{$a := .Data.Animal}}{{$d := .Data}}
+<header class="animal-head">
+  {{if $a.PrimaryPhotoID}}<img class="animal-hero" src="/files/{{$a.PrimaryPhotoID}}" alt="Photo of {{$a.DisplayName}}">
+  {{else}}<span class="animal-hero placeholder">{{template "icon" "paw"}}</span>{{end}}
+  <div class="animal-id">
+    <h1>{{$a.DisplayName}} <small class="muted mono">{{$a.Tag}}</small></h1>
+    <p><a href="/species/{{$a.SpeciesID}}">{{$a.SpeciesName}}</a>{{with $d.Morph}} · {{.}}{{end}}</p>
+    <p class="badges">
+      <span class="badge badge-{{statusTone $a.Status}}">{{statusLabel $a.Status}}</span>
+      {{if $a.Brumating}}<span class="badge">Brumating</span>{{end}}
+      <span class="muted small">{{with $a.LocationName}}{{.}}{{else}}No place set{{end}}</span>
+    </p>
+  </div>
+</header>
+
+{{with $a.AlertList}}
+<div class="alert alert-danger animal-alerts" role="alert">
+  <strong>Alert</strong>
+  <ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+</div>
+{{end}}
+
+<section class="card" id="care">
+  {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
+  <h2>Care log</h2>
+  <p class="care-summary">
+    {{if $d.LastFedAgo}}Last fed <strong>{{$d.LastFedAgo}}</strong>{{else}}No feedings logged yet{{end}}
+    {{if $d.FeedEvery}}<span class="muted"> · feed every {{$d.FeedEvery}} day{{if ne $d.FeedEvery 1}}s{{end}}</span>{{end}}
+    {{if $d.LastWeight}}<br>Weight <strong>{{$d.LastWeight}}</strong> <span class="muted">({{$d.LastWeightAgo}})</span>{{end}}
+  </p>
+  {{if $a.SpecialDiet}}<p class="note"><strong>Special diet:</strong> {{$a.SpecialDiet}}</p>{{end}}
+
+  {{$post := printf "/animals/%d/log" $a.ID}}
+  {{if $d.FoodButtons}}
+  <form method="post" action="{{$post}}" hx-post="{{$post}}" hx-target="#care" hx-select="#care" hx-swap="outerHTML" class="quick-row">
+    <input type="hidden" name="kind" value="fed">
+    <span class="quick-label">Fed</span>
+    {{range $d.FoodButtons}}<button class="btn quick quick-fed" type="submit" name="food_item" value="{{.}}">{{.}}</button>{{end}}
+  </form>
+  {{end}}
+  <form method="post" action="{{$post}}" hx-post="{{$post}}" hx-target="#care" hx-select="#care" hx-swap="outerHTML" class="quick-row">
+    {{if not $d.FoodButtons}}<button class="btn quick quick-fed" type="submit" name="kind" value="fed">Fed</button>{{end}}
+    <button class="btn quick" type="submit" name="kind" value="refused">Refused</button>
+    <button class="btn quick" type="submit" name="kind" value="regurgitated">Regurgitated</button>
+    <button class="btn quick" type="submit" name="kind" value="cleaned">Cleaned</button>
+  </form>
+  <form method="post" action="{{$post}}" hx-post="{{$post}}" hx-target="#care" hx-select="#care" hx-swap="outerHTML" class="quick-row">
+    <input type="hidden" name="kind" value="shed">
+    <span class="quick-label">Shed</span>
+    <button class="btn quick" type="submit" name="shed_quality" value="complete">Complete</button>
+    <button class="btn quick" type="submit" name="shed_quality" value="partial">Partial</button>
+    <button class="btn quick" type="submit" name="shed_quality" value="stuck">Stuck</button>
+  </form>
+  <form method="post" action="{{$post}}" hx-post="{{$post}}" hx-target="#care" hx-select="#care" hx-swap="outerHTML" class="quick-row">
+    <input type="hidden" name="kind" value="weight">
+    <span class="quick-label">Weight</span>
+    <input name="weight" inputmode="decimal" required aria-label="Weight" class="quick-input">
+    <select name="weight_unit" aria-label="Weight unit">{{range $d.WeightUnits}}<option{{if eq . $d.DefaultUnit}} selected{{end}}>{{.}}</option>{{end}}</select>
+    <button class="btn quick" type="submit">Save</button>
+  </form>
+
+  <details class="addbox">
+    <summary class="btn btn-small">Add a note, or log something earlier</summary>
+    <form method="post" action="{{$post}}" hx-post="{{$post}}" hx-target="#care" hx-select="#care" hx-swap="outerHTML" class="stack">
+      <div class="grid-2">
+        <label class="field"><span class="label">What</span>
+          <select name="kind">
+            <option value="note">Note</option><option value="fed">Fed</option><option value="refused">Refused food</option>
+            <option value="regurgitated">Regurgitated</option><option value="shed">Shed</option>
+            <option value="weight">Weight</option><option value="cleaned">Cleaned</option>
+          </select></label>
+        <label class="field"><span class="label">When</span>
+          <span class="hint">Leave empty for right now.</span>
+          <input type="datetime-local" name="when" max="{{$d.MaxWhen}}"></label>
+        <label class="field"><span class="label">Food (if fed)</span>
+          <input name="food_item" list="foods-{{$a.ID}}" maxlength="80">
+          <datalist id="foods-{{$a.ID}}">{{range $d.FoodButtons}}<option value="{{.}}">{{end}}</datalist></label>
+        <label class="field"><span class="label">How many (if fed)</span>
+          <input name="quantity" inputmode="numeric"></label>
+        <div class="field"><span class="label">Weight (if weighed)</span>
+          <div class="inline-pair">
+            <input name="weight" inputmode="decimal" aria-label="Weight">
+            <select name="weight_unit" aria-label="Weight unit">{{range $d.WeightUnits}}<option{{if eq . $d.DefaultUnit}} selected{{end}}>{{.}}</option>{{end}}</select>
+          </div></div>
+        <label class="field"><span class="label">Shed (if shed)</span>
+          <select name="shed_quality"><option value="complete">Complete</option><option value="partial">Partial</option><option value="stuck">Stuck</option></select></label>
+      </div>
+      <label class="field"><span class="label">Note</span><textarea name="note" rows="2" maxlength="2000"></textarea></label>
+      <div class="actions"><button class="btn btn-primary" type="submit">Save entry</button></div>
+    </form>
+  </details>
+
+  <h3 class="subhead">History</h3>
+  {{if $d.Timeline}}
+  <ol class="timeline">
+    {{range $d.Timeline}}
+    <li class="tl tl-{{.Source}} tl-{{.Kind}}">
+      <div class="tl-main">
+        <strong>{{.Title}}</strong>
+        {{with .Detail}}<p class="tl-detail">{{.}}</p>{{end}}
+        <small class="muted">{{.When}}{{with .UserName}} · {{.}}{{end}}</small>
+      </div>
+      {{if .CanDelete}}
+      <form method="post" action="/carelogs/{{.ID}}/delete" hx-post="/carelogs/{{.ID}}/delete" hx-target="#care" hx-select="#care" hx-swap="outerHTML">
+        <button class="btn-link small" type="submit" aria-label="Remove this entry">Remove</button>
+      </form>
+      {{end}}
+    </li>
+    {{end}}
+  </ol>
+  {{else}}
+  <p class="muted">Nothing logged yet. Tap a button above when you feed, weigh or clean.</p>
+  {{end}}
+</section>
+
+<section class="card">
+  <h2>Details</h2>
+  <dl class="facts">
+    <div><dt>Species</dt><dd><a href="/species/{{$a.SpeciesID}}">{{$a.SpeciesName}}</a></dd></div>
+    {{with $d.Morph}}<div><dt>{{traitsHeading $d.Species.VariantKind}}</dt><dd>{{.}}</dd></div>{{end}}
+    <div><dt>Sex</dt><dd>{{optLabel sexes $a.Sex}}</dd></div>
+    <div><dt>Age</dt><dd>{{with $d.Age}}{{.}}{{else}}{{if eq $a.LifeStage "juvenile"}}Young{{else}}Adult{{end}}{{end}}</dd></div>
+    <div><dt>Arrived</dt><dd>{{$a.IntakeDate}}<br><span class="muted small">{{optLabel intakeTypes $a.IntakeType}} · {{optLabel conditions $a.IntakeCondition}}</span></dd></div>
+    {{if and $d.CanEdit $a.IntakeFrom}}<div><dt>Came from</dt><dd>{{$a.IntakeFrom}}</dd></div>{{end}}
+    <div><dt>Experience needed</dt><dd>{{skillLabel $a.Skill}}</dd></div>
+    {{if $a.FeeCents}}<div><dt>Adoption fee</dt><dd>{{money $a.FeeCents $.Org.Currency}}</dd></div>
+    {{else if $d.SuggestedFee}}<div><dt>Suggested fee</dt><dd>{{money $d.SuggestedFee $.Org.Currency}}</dd></div>{{end}}
+    {{with $a.Microchip}}<div><dt>Microchip</dt><dd class="mono">{{.}}</dd></div>{{end}}
+    {{with $a.AltID}}<div><dt>Your ID</dt><dd class="mono">{{.}}</dd></div>{{end}}
+    {{with $a.OutcomeDate}}<div><dt>Left the rescue</dt><dd>{{.}}{{with $a.OutcomeNotes}}<br><span class="muted small">{{.}}</span>{{end}}</dd></div>{{end}}
+  </dl>
+  {{with $a.AdoptionNotes}}<p class="note"><strong>Adoption notes:</strong> {{.}}</p>{{end}}
+  {{with $a.Description}}<p class="prewrap">{{.}}</p>{{end}}
+  {{if and $d.CanEdit $a.IntakeNotes}}<p class="note prewrap"><strong>Intake notes:</strong> {{$a.IntakeNotes}}</p>{{end}}
+</section>
+
+<section class="card" id="photos">
+  <h2>Photos</h2>
+  {{if $d.Photos}}
+  <ul class="gallery">
+    {{range $d.Photos}}
+    <li>
+      <a href="/files/{{.ID}}" target="_blank" rel="noopener"><img src="/files/{{.ID}}?size=thumb" alt="Photo of {{$a.DisplayName}}" loading="lazy"></a>
+      {{if $d.CanEdit}}
+      <div class="gallery-actions">
+        {{if eq .ID $a.PrimaryPhotoID}}<span class="badge badge-ok">Main photo</span>{{else}}
+        <form method="post" action="/animals/{{$a.ID}}/photos/{{.ID}}/primary"><button class="btn-link small" type="submit">Make main</button></form>{{end}}
+        <form method="post" action="/animals/{{$a.ID}}/photos/{{.ID}}/delete" data-confirm="Remove this photo?"><button class="btn-link small" type="submit">Remove</button></form>
+      </div>
+      {{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{else}}<p class="muted">No photos yet.</p>{{end}}
+  {{if $d.CanEdit}}
+  <form method="post" action="/animals/{{$a.ID}}/photos" enctype="multipart/form-data" class="upload-row">
+    <input type="file" name="photos" accept="image/*" multiple required aria-label="Choose photos">
+    <button class="btn" type="submit">Upload</button>
+  </form>
+  {{end}}
+</section>
+
+{{if $d.CanEdit}}
+<section class="card stack">
+  <h2>Manage</h2>
+  <div class="actions">
+    <a class="btn" href="/animals/{{$a.ID}}/edit">Edit details</a>
+    {{if $d.Species.Brumates}}
+    <form method="post" action="/animals/{{$a.ID}}/brumation">
+      {{if $a.Brumating}}<input type="hidden" name="brumating" value="0"><button class="btn" type="submit">End brumation</button>
+      {{else}}<input type="hidden" name="brumating" value="1"><button class="btn" type="submit">Start brumation</button>{{end}}
+    </form>
+    {{end}}
+  </div>
+
+  <form method="post" action="/animals/{{$a.ID}}/move" class="inline-form">
+    <label class="field grow"><span class="label">Move to</span>
+      <select name="location_id">
+        <option value="">No set place</option>
+        {{range $d.Locations}}<option value="{{.ID}}"{{if eq .ID $a.LocationID}} selected{{end}}>{{if .ParentName}}{{.ParentName}} › {{end}}{{.Name}}</option>{{end}}
+      </select></label>
+    <button class="btn" type="submit">Move</button>
+  </form>
+
+  <form method="post" action="/animals/{{$a.ID}}/status" class="stack">
+    <label class="field"><span class="label">Status</span>
+      <select name="status" data-left-toggle="outcome-fields">
+        <optgroup label="In our care">{{range $d.InCareStatuses}}<option value="{{.Value}}"{{if eq .Value $a.Status}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>
+        <optgroup label="Left the rescue">{{range $d.LeftStatuses}}<option value="{{.Value}}" data-left{{if eq .Value $a.Status}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>
+      </select></label>
+    <div id="outcome-fields" class="grid-2"{{if $a.InCare}} hidden{{end}}>
+      <label class="field"><span class="label">Date it left</span><input type="date" name="outcome_date" value="{{with $a.OutcomeDate}}{{.}}{{else}}{{$d.Today}}{{end}}" max="{{$d.Today}}"></label>
+      <label class="field"><span class="label">Notes</span><input name="outcome_notes" value="{{$a.OutcomeNotes}}" maxlength="2000"></label>
+    </div>
+    <div class="actions"><button class="btn" type="submit">Update status</button></div>
+  </form>
+
+  {{if $d.CanDelete}}
+  <details class="danger-zone">
+    <summary>Delete this record</summary>
+    <form method="post" action="/animals/{{$a.ID}}/delete" class="stack">
+      <p class="muted small">Only for records entered by mistake. This removes the animal, its care log and photos for good. To record that an animal died or was adopted, change its status instead.</p>
+      <label class="field"><span class="label">Type {{$a.Tag}} to confirm</span><input name="confirm" autocomplete="off"></label>
+      <div class="actions"><button class="btn btn-danger" type="submit">Delete forever</button></div>
+    </form>
+  </details>
+  {{end}}
+</section>
+{{end}}
+{{end}}

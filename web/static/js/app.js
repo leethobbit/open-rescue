@@ -55,6 +55,21 @@
     if (empty) empty.hidden = shown > 0;
   });
 
+  // <select data-autosubmit>: submit its form on change (filters).
+  document.addEventListener("change", function (e) {
+    var sel = e.target.closest("select[data-autosubmit]");
+    if (sel && sel.form) sel.form.requestSubmit ? sel.form.requestSubmit() : sel.form.submit();
+  });
+
+  // <select data-left-toggle="id">: show #id when the chosen option has data-left.
+  document.addEventListener("change", function (e) {
+    var sel = e.target.closest("select[data-left-toggle]");
+    if (!sel) return;
+    var target = document.getElementById(sel.getAttribute("data-left-toggle"));
+    var opt = sel.options[sel.selectedIndex];
+    if (target) target.hidden = !(opt && opt.hasAttribute("data-left"));
+  });
+
   // <select data-other-toggle="id">: show element #id when "other" is chosen.
   document.addEventListener("change", function (e) {
     var sel = e.target.closest("select[data-other-toggle]");

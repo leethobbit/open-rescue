@@ -49,7 +49,7 @@ func newHarness(t *testing.T) *harness {
 	if _, err := st.SyncLibrary(ctx, lib, hash, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	a, err := New(ctx, st, auth.Hasher{Iterations: 1000}, log, Config{SetupCode: testSetupCode}, lib)
+	a, err := New(ctx, st, auth.Hasher{Iterations: 1000}, log, Config{SetupCode: testSetupCode, DataDir: t.TempDir()}, lib)
 	if err != nil {
 		t.Fatal(err)
 	}

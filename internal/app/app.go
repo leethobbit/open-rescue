@@ -28,6 +28,8 @@ type Config struct {
 	TrustProxy bool
 	// SecureCookies forces the Secure cookie flag even without TLS detection.
 	SecureCookies bool
+	// DataDir holds uploaded files under DataDir/files.
+	DataDir string
 }
 
 const (
@@ -155,6 +157,25 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /settings/locations", a.require(store.RoleAdmin, a.locationsPage))
 	mux.Handle("POST /settings/locations", a.require(store.RoleAdmin, a.locationCreate))
 	mux.Handle("POST /settings/locations/{id}", a.require(store.RoleAdmin, a.locationUpdate))
+
+	// M3: animals, care log, photos.
+	mux.Handle("GET /animals", a.require(store.RoleVolunteer, a.animalsList))
+	mux.Handle("GET /animals/new", a.require(store.RoleStaff, a.animalNewForm))
+	mux.Handle("POST /animals/new", a.require(store.RoleStaff, a.animalNewSubmit))
+	mux.Handle("GET /animals/trait-fields", a.require(store.RoleStaff, a.traitFields))
+	mux.Handle("GET /animals/{id}", a.require(store.RoleVolunteer, a.animalPage))
+	mux.Handle("GET /animals/{id}/edit", a.require(store.RoleStaff, a.animalEditForm))
+	mux.Handle("POST /animals/{id}/edit", a.require(store.RoleStaff, a.animalEditSubmit))
+	mux.Handle("POST /animals/{id}/status", a.require(store.RoleStaff, a.animalStatus))
+	mux.Handle("POST /animals/{id}/move", a.require(store.RoleStaff, a.animalMove))
+	mux.Handle("POST /animals/{id}/brumation", a.require(store.RoleStaff, a.animalBrumation))
+	mux.Handle("POST /animals/{id}/delete", a.require(store.RoleAdmin, a.animalDelete))
+	mux.Handle("POST /animals/{id}/log", a.require(store.RoleVolunteer, a.careLogSubmit))
+	mux.Handle("POST /carelogs/{id}/delete", a.require(store.RoleVolunteer, a.careLogDelete))
+	mux.Handle("POST /animals/{id}/photos", a.require(store.RoleStaff, a.photoUpload))
+	mux.Handle("POST /animals/{id}/photos/{fid}/primary", a.require(store.RoleStaff, a.photoPrimary))
+	mux.Handle("POST /animals/{id}/photos/{fid}/delete", a.require(store.RoleStaff, a.photoDelete))
+	mux.Handle("GET /files/{id}", a.require(store.RoleVolunteer, a.serveFile))
 
 	mux.HandleFunc("/", a.notFound)
 

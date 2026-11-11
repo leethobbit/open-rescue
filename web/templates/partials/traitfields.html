@@ -1,0 +1,53 @@
+{{/* Morph / locality / breed pickers for one species. Data is traitFieldsData.
+     Loaded with the form, and swapped in by htmx when the species changes. */}}
+{{define "traitfields"}}
+{{if and (ne .VariantKind "none") .Groups}}
+<fieldset class="field trait-fields">
+  <legend class="label">{{.Heading}}</legend>
+  {{if eq .VariantKind "morph"}}
+  <span class="hint">Set each gene this animal shows or carries. Leave the others on "—". Unsure? Leave it; you can edit later.</span>
+  <input type="search" placeholder="Find a gene" data-filter="gene-list" autocomplete="off">
+  <div id="gene-list">
+    {{range .Groups}}
+    <div data-filter-group>
+      {{with .Label}}<h3 class="subhead">{{.}}</h3>{{end}}
+      <div class="gene-grid">
+        {{range .Choices}}
+        <label class="gene{{if .Value}} is-set{{end}}" data-filter-item="{{.Name}} {{.Aliases}}">
+          <span>{{.Name}}{{if not .Active}} <small class="muted">(hidden)</small>{{end}}</span>
+          <select name="g_{{.ID}}" aria-label="{{.Name}}">
+            <option value="">—</option>
+            <option value="visual"{{if eq .Value "visual"}} selected{{end}}>Visual</option>
+            {{if eq .Inheritance "codominant"}}<option value="super"{{if eq .Value "super"}} selected{{end}}>Super</option>{{end}}
+            {{if eq .Inheritance "recessive"}}
+            <option value="het"{{if eq .Value "het"}} selected{{end}}>Het (100%)</option>
+            <option value="p66"{{if eq .Value "p66"}} selected{{end}}>66% possible het</option>
+            <option value="p50"{{if eq .Value "p50"}} selected{{end}}>50% possible het</option>
+            {{end}}
+          </select>
+        </label>
+        {{end}}
+      </div>
+    </div>
+    {{end}}
+  </div>
+  {{else if eq .VariantKind "locality"}}
+  <select name="locality">
+    <option value="">Unknown or mixed</option>
+    {{range .Groups}}{{range .Choices}}<option value="{{.ID}}"{{if .Value}} selected{{end}}>{{.Name}}</option>{{end}}{{end}}
+  </select>
+  {{else}}
+  <span class="hint">Pick one, or two for a mix.</span>
+  <input type="search" placeholder="Find a breed" data-filter="breed-list" autocomplete="off">
+  <div id="breed-list" class="pick-grid">
+    {{range .Groups}}{{range .Choices}}
+    <label class="pick compact" data-filter-item="{{.Name}} {{.Aliases}}">
+      <input type="checkbox" name="breed" value="{{.ID}}"{{if .Value}} checked{{end}}>
+      <span class="pick-text"><strong>{{.Name}}</strong></span>
+    </label>
+    {{end}}{{end}}
+  </div>
+  {{end}}
+</fieldset>
+{{end}}
+{{end}}

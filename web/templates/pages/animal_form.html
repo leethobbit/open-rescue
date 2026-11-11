@@ -1,0 +1,116 @@
+{{define "content"}}
+<header class="page-head"><h1>{{.Title}}</h1></header>
+<form method="post" class="stack">
+  {{if .Errors}}<div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>{{end}}
+
+  <section class="card stack">
+    <h2>The animal</h2>
+    <p class="muted small">Only the species is required. Everything else can be filled in later.</p>
+    <div class="grid-2">
+      <label class="field"><span class="label">Species</span>
+        <select name="species_id" required hx-get="/animals/trait-fields" hx-target="#trait-fields" hx-trigger="change" hx-swap="innerHTML">
+          <option value="">Choose…</option>
+          {{range .Data.Species}}<option value="{{.ID}}"{{if eq (printf "%d" .ID) $.Form.species_id}} selected{{end}}>{{.CommonName}}</option>{{end}}
+        </select>
+        {{with .Errors.species_id}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Name</span>
+        <span class="hint">Optional. Every animal gets an ID like A-00042 either way.</span>
+        <input name="name" value="{{.Form.name}}" maxlength="80">
+        {{with .Errors.name}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Sex</span>
+        <select name="sex">{{range .Data.Sexes}}<option value="{{.Value}}"{{if eq .Value $.Form.sex}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+      <label class="field"><span class="label">Life stage</span>
+        <span class="hint">Sets which feeding schedule applies.</span>
+        <select name="life_stage">{{range .Data.Stages}}<option value="{{.Value}}"{{if eq .Value $.Form.life_stage}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+      <label class="field"><span class="label">Birth or hatch date</span>
+        <input type="date" name="birth_date" value="{{.Form.birth_date}}">
+        {{with .Errors.birth_date}}<span class="error">{{.}}</span>{{end}}</label>
+      <div class="field"><span class="label">…or approximate age</span>
+        <div class="inline-pair">
+          <input name="age_value" value="{{.Form.age_value}}" inputmode="numeric" aria-label="Age">
+          <select name="age_unit" aria-label="Age unit"><option value="years">years</option><option value="months"{{if eq .Form.age_unit "months"}} selected{{end}}>months</option></select>
+        </div>
+        <label class="choice compact"><input type="checkbox" name="birth_estimated" value="1"{{if eq .Form.birth_estimated "1"}} checked{{end}}> The date is an estimate</label>
+      </div>
+    </div>
+    <div id="trait-fields">{{template "traitfields" .Data.TraitFields}}</div>
+  </section>
+
+  <section class="card stack">
+    <h2>Intake</h2>
+    <div class="grid-2">
+      <label class="field"><span class="label">Date it arrived</span>
+        <input type="date" name="intake_date" value="{{.Form.intake_date}}" required>
+        {{with .Errors.intake_date}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">How it came in</span>
+        <select name="intake_type">{{range .Data.IntakeTypes}}<option value="{{.Value}}"{{if eq .Value $.Form.intake_type}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Errors.intake_type}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Condition on arrival</span>
+        <select name="intake_condition">{{range .Data.Conditions}}<option value="{{.Value}}"{{if eq .Value $.Form.intake_condition}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+      <label class="field"><span class="label">Came from</span>
+        <span class="hint">Name and phone of the surrendering person or group. Staff only.</span>
+        <input name="intake_from" value="{{.Form.intake_from}}" maxlength="300"></label>
+      {{if .Data.IsNew}}
+      <label class="field"><span class="label">Status</span>
+        <select name="status">{{range .Data.Statuses}}<option value="{{.Value}}"{{if eq .Value $.Form.status}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+      <label class="field"><span class="label">Where it's kept</span>
+        <select name="location_id">
+          <option value="">Not decided yet</option>
+          {{range .Data.Locations}}<option value="{{.ID}}"{{if eq (printf "%d" .ID) $.Form.location_id}} selected{{end}}>{{if .ParentName}}{{.ParentName}} › {{end}}{{.Name}}</option>{{end}}
+        </select>
+        {{with .Errors.location_id}}<span class="error">{{.}}</span>{{end}}</label>
+      <div class="field"><span class="label">Weight on arrival</span>
+        <div class="inline-pair">
+          <input name="weight" value="{{.Form.weight}}" inputmode="decimal" aria-label="Weight">
+          <select name="weight_unit" aria-label="Weight unit">{{range .Data.WeightUnits}}<option value="{{.}}"{{if eq . $.Form.weight_unit}} selected{{end}}>{{.}}</option>{{end}}</select>
+        </div>
+        {{with .Errors.weight}}<span class="error">{{.}}</span>{{end}}</div>
+      {{end}}
+    </div>
+    <label class="field"><span class="label">Intake notes</span>
+      <textarea name="intake_notes" rows="3">{{.Form.intake_notes}}</textarea></label>
+  </section>
+
+  <section class="card stack">
+    <h2>Care and adoption</h2>
+    <label class="field"><span class="label">Alerts</span>
+      <span class="hint">One per line, shown in red at the top of the record. For example: Bites. Spine injury, lift with care.</span>
+      <textarea name="alerts" rows="2">{{.Form.alerts}}</textarea>
+      {{with .Errors.alerts}}<span class="error">{{.}}</span>{{end}}</label>
+    <label class="field"><span class="label">Special diet</span>
+      <input name="special_diet" value="{{.Form.special_diet}}" maxlength="1000"></label>
+    <div class="grid-2">
+      <label class="field"><span class="label">Feed every … days</span>
+        <span class="hint">Leave empty to use the species schedule.</span>
+        <input name="feed_override" value="{{.Form.feed_override}}" inputmode="numeric">
+        {{with .Errors.feed_override}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Experience needed to adopt</span>
+        <select name="skill_override">
+          <option value="">Same as the species</option>
+          <option value="1"{{if eq .Form.skill_override "1"}} selected{{end}}>Beginner</option>
+          <option value="2"{{if eq .Form.skill_override "2"}} selected{{end}}>Intermediate</option>
+          <option value="3"{{if eq .Form.skill_override "3"}} selected{{end}}>Experienced only</option>
+        </select></label>
+      <label class="field"><span class="label">Adoption fee</span>
+        <span class="hint">Leave empty to use the suggested fee.</span>
+        <input name="fee" value="{{.Form.fee}}" inputmode="decimal" placeholder="0.00">
+        {{with .Errors.fee}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Microchip</span>
+        <input name="microchip" value="{{.Form.microchip}}" maxlength="60"></label>
+      <label class="field"><span class="label">Your own ID</span>
+        <span class="hint">Optional: a paper record number or old system ID.</span>
+        <input name="alt_id" value="{{.Form.alt_id}}" maxlength="60"></label>
+    </div>
+    <label class="field"><span class="label">Adoption notes</span>
+      <span class="hint">What an adopter needs, like "needs an experienced owner" or "MBD, needs regular vet care".</span>
+      <textarea name="adoption_notes" rows="2">{{.Form.adoption_notes}}</textarea></label>
+    <label class="field"><span class="label">About this animal</span>
+      <textarea name="description" rows="3">{{.Form.description}}</textarea></label>
+  </section>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">{{if .Data.IsNew}}Save intake{{else}}Save{{end}}</button>
+    <a class="btn btn-quiet" href="{{if .Data.IsNew}}/animals{{else}}/animals/{{.Data.Animal.ID}}{{end}}">Cancel</a>
+  </div>
+</form>
+{{end}}

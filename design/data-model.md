@@ -37,7 +37,13 @@ room or offsite place, and a place that has children can't itself be nested.
 | `species_recurring` | species_id, name, interval_days (default recurring care, e.g. FVRCP every 365 days) |
 | `locations` | name, kind (`room`/`enclosure`/`offsite`), parent_id, capacity, notes, active |
 
-## Animals (M3)
+## Animals (M3) ✅ (`0003_animals.sql`)
+
+As built: the tag is computed (`printf('A-%05d', id)`), not stored. `placements` became `animal_events` (intake,
+status, moved, brumation, edited, photo), which also feeds the timeline. Added `life_stage` (juvenile/adult, picks
+the feeding interval), `intake_from` (free text until People in M6), `microchip`, `alt_id`, `outcome_notes`. Until
+M6, a "left the rescue" status is set with just a date and notes.
+
 
 | Table | Key columns |
 |---|---|

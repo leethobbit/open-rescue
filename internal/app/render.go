@@ -36,6 +36,10 @@ var pageLayouts = map[string]string{
 	"species_form":    "app",
 	"species":         "app",
 	"locations":       "app",
+	"animals":         "app",
+	"animal":          "app",
+	"animal_form":     "app",
+	"trait_fields":    "fragment",
 }
 
 // Page is the data every template receives.
@@ -49,9 +53,12 @@ type Page struct {
 	Version string // running build, shown on every page for problem reports
 	AssetV  string // cache-busting hash for app.css / app.js
 	Flash   string
-	Errors  map[string]string
-	Form    map[string]string
-	Data    any
+	// FlashInline renders the flash inside the page body (the animal care
+	// panel) instead of the layout, so htmx partial swaps can show it.
+	FlashInline bool
+	Errors      map[string]string
+	Form        map[string]string
+	Data        any
 }
 
 // Row helpers let a partial see both its item and the page (for org units, options).
@@ -79,6 +86,7 @@ type navEntry struct {
 // nobody ever sees a menu item that leads nowhere.
 var navEntries = []navEntry{
 	{NavItem{"today", "Today", "/", "home"}, store.RoleVolunteer},
+	{NavItem{"animals", "Animals", "/animals", "paw"}, store.RoleVolunteer},
 	{NavItem{"settings", "Settings", "/settings", "gear"}, store.RoleAdmin},
 }
 
@@ -142,6 +150,19 @@ var funcs = template.FuncMap{
 	"feeInput":      units.MoneyInput,
 	"traitRow":      func(t store.Trait, p Page) traitRowData { return traitRowData{Trait: t, Page: p} },
 	"locRow":        func(l store.Location, p Page) locRowData { return locRowData{Loc: l, Page: p} },
+	"statusLabel":   func(s string) string { return labelOr(statusLabels, s) },
+	"since":         func(stored, tz string) string { return ago(stored, time.Now(), tz) },
+	"statusTone":    func(s string) string { return statusTone[s] },
+	"weight": func(g *int, system string) string {
+		if g == nil {
+			return ""
+		}
+		return units.FormatWeight(*g, system)
+	},
+	"optLabel":    func(opts []Option, v string) string { return labelOr(optionLabels(opts), v) },
+	"intakeTypes": func() []Option { return intakeTypes },
+	"conditions":  func() []Option { return conditionOptions },
+	"sexes":       func() []Option { return sexOptions },
 	"deref": func(p *int) int {
 		if p == nil {
 			return 0
@@ -187,7 +208,7 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 	p.Nav = navFor(p.User)
 	p.Version = version.Get().String()
 	p.AssetV = a.assetV
-	if p.Flash == "" {
+	if p.Flash == "" && pageLayouts[name] != "fragment" {
 		p.Flash = a.takeFlash(w, r)
 	}
 	if p.Errors == nil {

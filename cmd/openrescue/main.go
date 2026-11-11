@@ -97,7 +97,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	cfg := app.Config{TrustProxy: *trustProxy, SecureCookies: *secureCookies}
+	cfg := app.Config{TrustProxy: *trustProxy, SecureCookies: *secureCookies, DataDir: *dataDir}
 	if !org.SetupDone() {
 		code, err := auth.NewSetupCode()
 		if err != nil {

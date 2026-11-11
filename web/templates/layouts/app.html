@@ -39,7 +39,7 @@
         <a class="avatar" href="/account" aria-label="Your account">{{initials .User.DisplayName}}</a>
       </header>
       <main class="main" id="main">
-        {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
+        {{if and .Flash (not .FlashInline)}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
         {{template "content" .}}
         <footer class="page-foot mobile-only"><a class="version" href="/about">Open Rescue {{.Version}}</a></footer>
       </main>

@@ -109,3 +109,7 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
    exclude git-ignored paths there; the build stage installs git so `go build` embeds the commit.
 6. **A species' variant kind changed with hidden traits still on file**, leaving mismatched traits. The lock
    uses `TraitTotal` (all traits), not `TraitCount` (visible only).
+7. **Uploaded photos lost their rotation.** Re-encoding drops EXIF, and phones store photos sideways plus an
+   orientation flag. `internal/photo` reads the flag and rotates before encoding; keep the test with the EXIF fixture.
+8. **htmx care-log swaps showed no confirmation** because the flash rendered in the layout, outside `#care`. Pages
+   whose forms swap a panel set `FlashInline` and render `.Flash` inside that panel.

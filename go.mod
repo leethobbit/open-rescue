@@ -2,7 +2,10 @@ module github.com/leethobbit/open-rescue
 
 go 1.25.5
 
-require modernc.org/sqlite v1.59.0
+require (
+	golang.org/x/image v0.45.0
+	modernc.org/sqlite v1.59.0
+)
 
 require (
 	github.com/dustin/go-humanize v1.0.1 // indirect

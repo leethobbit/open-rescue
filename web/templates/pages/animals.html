@@ -1,0 +1,70 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>Animals</h1>
+  {{if .Data.CanIntake}}<a class="btn btn-primary" href="/animals/new">New intake</a>{{end}}
+</header>
+
+<nav class="subnav" aria-label="Which animals">
+  {{range .Data.Groups}}
+  <a href="/animals?group={{.Value}}"{{if eq .Value $.Data.Filter.Group}} class="is-active" aria-current="page"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+<form method="get" action="/animals" class="filters">
+  <input type="hidden" name="group" value="{{.Data.Filter.Group}}">
+  <label class="field grow"><span class="sr-only">Search</span>
+    <input type="search" name="q" value="{{.Data.Filter.Query}}" placeholder="Search name, ID, species, morph, microchip">
+  </label>
+  <select name="species" aria-label="Species" data-autosubmit>
+    <option value="">All species</option>
+    {{range .Data.Species}}<option value="{{.ID}}"{{if eq .ID $.Data.Filter.SpeciesID}} selected{{end}}>{{.CommonName}}</option>{{end}}
+  </select>
+  {{if .Data.Locations}}
+  <select name="location" aria-label="Location" data-autosubmit>
+    <option value="">All places</option>
+    {{range .Data.Locations}}<option value="{{.ID}}"{{if eq .ID $.Data.Filter.LocationID}} selected{{end}}>{{if .ParentName}}{{.ParentName}} › {{end}}{{.Name}}</option>{{end}}
+  </select>
+  {{end}}
+  <button class="btn" type="submit">Search</button>
+</form>
+
+{{if .Data.Cards}}
+<p class="muted small">{{.Data.Total}} animal{{if ne .Data.Total 1}}s{{end}}</p>
+<ul class="animal-grid">
+  {{range .Data.Cards}}
+  <li>
+    <a class="animal-card" href="/animals/{{.ID}}">
+      {{if .PrimaryPhotoID}}<img class="animal-thumb" src="/files/{{.PrimaryPhotoID}}?size=thumb" alt="" loading="lazy">
+      {{else}}<span class="animal-thumb placeholder">{{template "icon" "paw"}}</span>{{end}}
+      <span class="animal-card-body">
+        <span class="animal-card-title"><strong>{{.DisplayName}}</strong> <small class="muted mono">{{.Tag}}</small></span>
+        <span class="small">{{.SpeciesName}}{{with .Morph}} · {{.}}{{end}}</span>
+        <span class="badges">
+          <span class="badge badge-{{statusTone .Status}}">{{statusLabel .Status}}</span>
+          {{if .AlertList}}<span class="badge badge-danger" title="{{range .AlertList}}{{.}}. {{end}}">⚠ Alert</span>{{end}}
+          {{if .Brumating}}<span class="badge">Brumating</span>{{end}}
+        </span>
+        <span class="muted small">{{with .LocationName}}{{.}}{{else}}No place set{{end}}{{with .LastFedAt}} · fed {{since . $.Org.TimeZone}}{{end}}</span>
+      </span>
+    </a>
+  </li>
+  {{end}}
+</ul>
+<nav class="pager">
+  {{with .Data.PrevURL}}<a class="btn btn-small" href="{{.}}">← Previous</a>{{end}}
+  {{with .Data.NextURL}}<a class="btn btn-small" href="{{.}}">Next →</a>{{end}}
+</nav>
+{{else}}
+<section class="card empty">
+  <div class="empty-icon">{{template "icon" "paw"}}</div>
+  {{if or .Data.Filter.Query .Data.Filter.SpeciesID .Data.Filter.LocationID}}
+  <h2>No matches</h2>
+  <p class="muted">Try a different search, or <a href="/animals?group={{.Data.Filter.Group}}">clear the filters</a>.</p>
+  {{else}}
+  <h2>No animals here yet</h2>
+  <p class="muted">Every animal that comes in gets a record with its photo, morph, feeding history and notes.</p>
+  {{if .Data.CanIntake}}<a class="btn btn-primary" href="/animals/new">Record an intake</a>{{end}}
+  {{end}}
+</section>
+{{end}}
+{{end}}
