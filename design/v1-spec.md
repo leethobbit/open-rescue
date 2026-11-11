@@ -204,7 +204,7 @@ slice.** Put it in front of a real rescue before building M5–M9.
 | M1 ✅ | Foundation: server, migrations, auth/sessions/roles, invite + reset links, layout + nav, setup wizard steps 1–2, audit log, Docker | Fresh install → setup code → admin → invite volunteer → empty Today |
 | M2 ✅ | Species library + species/gene/locality/breed admin + locations | Library loads; admin customizes a species; wizard step 3–4 |
 | M3 ✅ | Animals: intake, profile, photos, status, traits/morph names, care log, timeline, search | Intake a ball python with morph genes, log 3 feedings and a shed from a phone |
-| M4 | Today page: feeding due/overdue, alerts (weight loss, refusals), quarantine list, getting-started card | **Pilot gate**: a rescue tries it |
+| M4 ✅ | Today page: feeding due/overdue, alerts (weight loss, refusals), quarantine list, getting-started card | **Pilot gate**: a rescue tries it |
 | M5 | Medical: exams, treatments + doses, recurring care, medical view | A 10-day Baytril course shows doses on Today |
 | M6 | People: tags, do-not-adopt, onboarding checklists + attachments, fosters, Outcome/adoption flow | Volunteer onboarded with a waiver photo; an animal adopted with its fee recorded |
 | M7 | Calendar: items, weekly series, assignments, attended → hours | A recurring Saturday shift with 3 volunteers; hours appear |

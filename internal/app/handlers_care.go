@@ -29,6 +29,9 @@ func (a *App) careLogSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	back := fmt.Sprintf("/animals/%d#care", an.ID)
+	if r.PostFormValue("return") == "today" { // one-tap logging from the Today page
+		back = "/#feeding"
+	}
 	fail := func(msg string) {
 		a.flash(w, r, msg)
 		http.Redirect(w, r, back, http.StatusSeeOther)
@@ -111,7 +114,7 @@ func (a *App) careLogSubmit(w http.ResponseWriter, r *http.Request) {
 	case c.Kind == "fed" && c.FoodItem != "":
 		msg += " " + c.FoodItem
 	case c.Kind == "weight":
-		msg += " " + units.FormatWeight(c.WeightG, org.Units)
+		msg += " " + units.FormatWeight(c.WeightG, org.WeightUnits)
 	case c.Kind == "shed":
 		msg = "Logged: " + labelOr(shedLabels, c.ShedQuality)
 	}

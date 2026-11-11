@@ -121,14 +121,14 @@
     {{with $d.Morph}}<div><dt>{{traitsHeading $d.Species.VariantKind}}</dt><dd>{{.}}</dd></div>{{end}}
     <div><dt>Sex</dt><dd>{{optLabel sexes $a.Sex}}</dd></div>
     <div><dt>Age</dt><dd>{{with $d.Age}}{{.}}{{else}}{{if eq $a.LifeStage "juvenile"}}Young{{else}}Adult{{end}}{{end}}</dd></div>
-    <div><dt>Arrived</dt><dd>{{$a.IntakeDate}}<br><span class="muted small">{{optLabel intakeTypes $a.IntakeType}} · {{optLabel conditions $a.IntakeCondition}}</span></dd></div>
+    <div><dt>Arrived</dt><dd>{{day $a.IntakeDate}}<br><span class="muted small">{{optLabel intakeTypes $a.IntakeType}} · {{optLabel conditions $a.IntakeCondition}}</span></dd></div>
     {{if and $d.CanEdit $a.IntakeFrom}}<div><dt>Came from</dt><dd>{{$a.IntakeFrom}}</dd></div>{{end}}
     <div><dt>Experience needed</dt><dd>{{skillLabel $a.Skill}}</dd></div>
     {{if $a.FeeCents}}<div><dt>Adoption fee</dt><dd>{{money $a.FeeCents $.Org.Currency}}</dd></div>
     {{else if $d.SuggestedFee}}<div><dt>Suggested fee</dt><dd>{{money $d.SuggestedFee $.Org.Currency}}</dd></div>{{end}}
     {{with $a.Microchip}}<div><dt>Microchip</dt><dd class="mono">{{.}}</dd></div>{{end}}
     {{with $a.AltID}}<div><dt>Your ID</dt><dd class="mono">{{.}}</dd></div>{{end}}
-    {{with $a.OutcomeDate}}<div><dt>Left the rescue</dt><dd>{{.}}{{with $a.OutcomeNotes}}<br><span class="muted small">{{.}}</span>{{end}}</dd></div>{{end}}
+    {{with $a.OutcomeDate}}<div><dt>Left the rescue</dt><dd>{{day .}}{{with $a.OutcomeNotes}}<br><span class="muted small">{{.}}</span>{{end}}</dd></div>{{end}}
   </dl>
   {{with $a.AdoptionNotes}}<p class="note"><strong>Adoption notes:</strong> {{.}}</p>{{end}}
   {{with $a.Description}}<p class="prewrap">{{.}}</p>{{end}}

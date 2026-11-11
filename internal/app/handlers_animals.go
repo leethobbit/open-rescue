@@ -283,7 +283,7 @@ func animalToForm(an store.Animal, org store.Org) map[string]string {
 		"intake_from": an.IntakeFrom, "intake_notes": an.IntakeNotes, "status": an.Status,
 		"alerts": an.Alerts, "special_diet": an.SpecialDiet, "adoption_notes": an.AdoptionNotes,
 		"description": an.Description, "fee": units.MoneyInput(an.FeeCents), "microchip": an.Microchip,
-		"alt_id": an.AltID, "weight_unit": units.DefaultWeightUnit(org.Units),
+		"alt_id": an.AltID, "weight_unit": units.DefaultWeightUnit(org.WeightUnits),
 	}
 	if an.SpeciesID > 0 {
 		f["species_id"] = strconv.FormatInt(an.SpeciesID, 10)
@@ -848,14 +848,14 @@ func (a *App) animalPage(w http.ResponseWriter, r *http.Request) {
 	d := animalPageData{Animal: an, Species: sp, Morph: morphName(sp.VariantKind, traits), Photos: photos,
 		FeedEvery: feedInterval(an, sp), CanEdit: u.Role.AtLeast(store.RoleStaff), CanDelete: u.Role.AtLeast(store.RoleAdmin),
 		InCareStatuses: statusOptions(store.InCareStatuses), LeftStatuses: statusOptions(store.LeftStatuses),
-		WeightUnits: units.WeightUnits, DefaultUnit: units.DefaultWeightUnit(org.Units),
+		WeightUnits: units.WeightUnits, DefaultUnit: units.DefaultWeightUnit(org.WeightUnits),
 		MaxWhen: now.In(loc).Format("2006-01-02T15:04"), Today: todayIn(now, org),
 		Age: ageText(an.BirthDate, an.BirthEstimated, now.In(loc))}
 	if an.LastFedAt != "" {
 		d.LastFedAgo = ago(an.LastFedAt, now, org.TimeZone)
 	}
 	if an.LastWeightG != nil {
-		d.LastWeight = units.FormatWeight(*an.LastWeightG, org.Units)
+		d.LastWeight = units.FormatWeight(*an.LastWeightG, org.WeightUnits)
 		d.LastWeightAgo = ago(an.LastWeightAt, now, org.TimeZone)
 	}
 	d.SuggestedFee = suggestedFee(sp, traits, fees)
@@ -898,7 +898,7 @@ func (a *App) timelineView(it store.TimelineItem, u *store.User, org store.Org, 
 	case "shed":
 		v.Title = labelOr(shedLabels, it.ShedQuality)
 	case "weight":
-		v.Title += ": " + units.FormatWeight(it.WeightG, org.Units)
+		v.Title += ": " + units.FormatWeight(it.WeightG, org.WeightUnits)
 	}
 	v.Detail = it.Note
 	created, _ := store.ParseTime(it.CreatedAt)

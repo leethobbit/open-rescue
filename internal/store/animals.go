@@ -39,6 +39,7 @@ type Animal struct {
 	Status          string
 	LocationID      int64
 	LocationName    string
+	LocationParent  string // the room an enclosure sits in
 	Brumating       bool
 	Alerts          string
 	SpecialDiet     string
@@ -72,6 +73,22 @@ func (a Animal) DisplayName() string {
 	return a.Tag()
 }
 
+// Place is "Room › Enclosure", "Room", or "" when no location is set.
+func (a Animal) Place() string {
+	if a.LocationParent != "" {
+		return a.LocationParent + " › " + a.LocationName
+	}
+	return a.LocationName
+}
+
+// Area is the top-level place (the room), used to group the Today feeding list.
+func (a Animal) Area() string {
+	if a.LocationParent != "" {
+		return a.LocationParent
+	}
+	return a.LocationName
+}
+
 // AlertList splits the alerts text into lines.
 func (a Animal) AlertList() []string { return splitLines(a.Alerts) }
 
@@ -95,7 +112,7 @@ func (a Animal) Skill() int {
 
 const animalCols = `a.id, a.name, a.species_id, s.common_name, s.scientific_name, s.grp, s.variant_kind, s.skill,
 	a.sex, a.life_stage, COALESCE(a.birth_date, ''), a.birth_date_estimated, a.intake_date, a.intake_type,
-	a.intake_condition, a.intake_from, a.intake_notes, a.status, COALESCE(a.location_id, 0), COALESCE(l.name, ''),
+	a.intake_condition, a.intake_from, a.intake_notes, a.status, COALESCE(a.location_id, 0), COALESCE(l.name, ''), COALESCE(lp.name, ''),
 	a.brumating, a.alerts, a.special_diet, a.adoption_notes, a.description, a.skill_override,
 	a.feed_interval_override_days, a.fee_cents, a.microchip, a.alt_id, COALESCE(a.primary_photo_id, 0),
 	COALESCE(a.outcome_date, ''), a.outcome_notes, a.created_at, a.updated_at,
@@ -103,7 +120,8 @@ const animalCols = `a.id, a.name, a.species_id, s.common_name, s.scientific_name
 	(SELECT c.weight_g FROM care_logs c WHERE c.animal_id = a.id AND c.kind = 'weight' ORDER BY c.occurred_at DESC LIMIT 1),
 	COALESCE((SELECT max(c.occurred_at) FROM care_logs c WHERE c.animal_id = a.id AND c.kind = 'weight'), '')`
 
-const animalFrom = ` FROM animals a JOIN species s ON s.id = a.species_id LEFT JOIN locations l ON l.id = a.location_id`
+const animalFrom = ` FROM animals a JOIN species s ON s.id = a.species_id LEFT JOIN locations l ON l.id = a.location_id
+	LEFT JOIN locations lp ON lp.id = l.parent_id`
 
 func scanAnimal(row interface{ Scan(...any) error }) (Animal, error) {
 	var a Animal
@@ -112,7 +130,7 @@ func scanAnimal(row interface{ Scan(...any) error }) (Animal, error) {
 	var fee sql.NullInt64
 	err := row.Scan(&a.ID, &a.Name, &a.SpeciesID, &a.SpeciesName, &a.SpeciesSci, &a.SpeciesGroup, &a.VariantKind,
 		&a.SpeciesSkill, &a.Sex, &a.LifeStage, &a.BirthDate, &est, &a.IntakeDate, &a.IntakeType,
-		&a.IntakeCondition, &a.IntakeFrom, &a.IntakeNotes, &a.Status, &a.LocationID, &a.LocationName,
+		&a.IntakeCondition, &a.IntakeFrom, &a.IntakeNotes, &a.Status, &a.LocationID, &a.LocationName, &a.LocationParent,
 		&brum, &a.Alerts, &a.SpecialDiet, &a.AdoptionNotes, &a.Description, &skill,
 		&feed, &fee, &a.Microchip, &a.AltID, &a.PrimaryPhotoID,
 		&a.OutcomeDate, &a.OutcomeNotes, &a.CreatedAt, &a.UpdatedAt,

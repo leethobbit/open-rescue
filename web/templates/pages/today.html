@@ -1,14 +1,19 @@
 {{define "content"}}
+{{$d := .Data}}
 <header class="page-head">
-  <h1>{{.Data.Greeting}}, {{.User.FirstName}}</h1>
+  <div>
+    <h1>{{$d.Greeting}}, {{.User.FirstName}}</h1>
+    <p class="muted">{{$d.DateText}}{{if $d.InCare}} · {{$d.InCare}} animal{{if ne $d.InCare 1}}s{{end}} in care{{end}}</p>
+  </div>
+  {{if $d.CanIntake}}<a class="btn" href="/animals/new">New intake</a>{{end}}
 </header>
 
-{{if and .Data.Checklist (not .Data.ChecklistDone)}}
+{{if and $d.Checklist (not $d.ChecklistDone)}}
 <section class="card">
   <h2>Getting started</h2>
   <p class="muted">A few steps to get your rescue running. This card disappears once they're all done.</p>
   <ul class="checklist">
-    {{range .Data.Checklist}}
+    {{range $d.Checklist}}
     <li class="{{if .Done}}is-done{{end}}">
       <a href="{{.Href}}">
         <span class="check">{{if .Done}}{{template "icon" "check"}}{{else}}{{template "icon" "circle"}}{{end}}</span>
@@ -21,9 +26,93 @@
 </section>
 {{end}}
 
+{{if $d.Attention}}
+<section class="card card-attention" id="attention">
+  <h2>Needs attention <span class="count">{{len $d.Attention}}</span></h2>
+  <ul class="rows">
+    {{range $d.Attention}}
+    <li class="row">
+      <a class="row-link" href="/animals/{{.Animal.ID}}">
+        {{template "minithumb" .Animal}}
+        <span class="row-main"><span>
+          <strong>{{.Animal.DisplayName}}</strong> <small class="muted">{{.Animal.SpeciesName}}{{with .Animal.Place}} · {{.}}{{end}}</small>
+          {{range .Reasons}}<span class="reason">{{.}}</span>{{end}}
+        </span></span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+<section class="card" id="feeding">
+  {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
+  <h2>Feeding {{if $d.FeedCount}}<span class="count">{{$d.FeedCount}}</span>{{end}}</h2>
+  {{if $d.FeedAreas}}
+    {{range $d.FeedAreas}}
+    <h3 class="subhead">{{.Name}}</h3>
+    <ul class="rows">
+      {{range .Rows}}
+      <li class="row feed-row{{if .Overdue}} is-overdue{{end}}">
+        <a class="row-link" href="/animals/{{.Animal.ID}}">
+          {{template "minithumb" .Animal}}
+          <span class="row-main"><span>
+            <strong>{{.Animal.DisplayName}}</strong> <small class="muted">{{.Animal.SpeciesName}}{{if .Animal.LocationParent}} · {{.Animal.LocationName}}{{end}}</small>
+            <small class="block {{if .Overdue}}text-warn{{else}}muted{{end}}">{{.Detail}}</small>
+          </span></span>
+        </a>
+        <form method="post" action="/animals/{{.Animal.ID}}/log" class="feed-actions">
+          <input type="hidden" name="food_item" value="{{.Food}}">
+          <input type="hidden" name="return" value="today">
+          <button class="btn quick quick-fed" type="submit" name="kind" value="fed">Fed{{with .Food}}: {{.}}{{end}}</button>
+          <button class="btn quick" type="submit" name="kind" value="refused">Refused</button>
+        </form>
+      </li>
+      {{end}}
+    </ul>
+    {{end}}
+  {{else}}
+  <div class="empty-inline">
+    {{if $d.InCare}}
+    <strong>Everyone's fed.</strong> <span class="muted">Nothing is due or overdue today.</span>
+    {{else}}
+    <span class="muted">Feedings that are due show up here once animals are added.</span>
+    {{end}}
+  </div>
+  {{end}}
+  {{if or $d.DueTomorrow $d.Brumating}}
+  <p class="muted small">
+    {{if $d.DueTomorrow}}{{$d.DueTomorrow}} due tomorrow.{{end}}
+    {{if $d.Brumating}}{{$d.Brumating}} brumating (feeding alerts paused).{{end}}
+  </p>
+  {{end}}
+</section>
+
+{{if $d.Holds}}
+<section class="card" id="holds">
+  <h2>Quarantine and medical hold <span class="count">{{len $d.Holds}}</span></h2>
+  <ul class="rows">
+    {{range $d.Holds}}
+    <li class="row">
+      <a class="row-link" href="/animals/{{.ID}}">
+        {{template "minithumb" .}}
+        <span class="row-main"><span>
+          <strong>{{.DisplayName}}</strong> <small class="muted">{{.SpeciesName}}{{with .Place}} · {{.}}{{end}}</small>
+          <small class="block muted">Arrived {{day .IntakeDate}}</small>
+        </span></span>
+        <span class="badge badge-{{statusTone .Status}}">{{statusLabel .Status}}</span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if and (not $d.InCare) (not $d.Checklist)}}
 <section class="card empty">
   <div class="empty-icon">{{template "icon" "sun"}}</div>
   <h2>Nothing needs doing right now</h2>
-  <p class="muted">This page is your daily to-do list. As animals are added, it will show feedings that are due, medications to give, animals in quarantine, and who's on shift today.</p>
+  <p class="muted">This page is your daily to-do list: feedings that are due, animals that need a closer look, and who's in quarantine.</p>
 </section>
+{{end}}
 {{end}}

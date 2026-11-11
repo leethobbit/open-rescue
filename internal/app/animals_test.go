@@ -117,7 +117,7 @@ func TestCareLogQuickEntriesAndDeleteRules(t *testing.T) {
 	expect(t, h.post(vol, logURL, url.Values{"kind": {"refused"}, "when": {"2099-01-01T10:00"}}), http.StatusSeeOther, "")
 
 	r := h.get(vol, "/animals/"+id(an.ID))
-	for _, want := range []string{"Fed: Small rat (F/T)", "Stuck shed", "Weighed: 2 lb 3 oz", "Last fed", "can&#39;t be logged in the future"} {
+	for _, want := range []string{"Fed: Small rat (F/T)", "Stuck shed", "Weighed: 992 g", "Last fed", "can&#39;t be logged in the future"} {
 		if !strings.Contains(r.body, want) {
 			t.Errorf("profile missing %q", want)
 		}

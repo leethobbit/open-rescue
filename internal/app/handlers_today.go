@@ -4,94 +4,9 @@ import (
 	"database/sql"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/leethobbit/open-rescue/internal/store"
 )
-
-type checklistItem struct {
-	Label, Href string
-	Done        bool
-}
-
-type todayData struct {
-	Greeting      string
-	Checklist     []checklistItem
-	ChecklistDone bool
-}
-
-func greeting(now time.Time, tz string) string {
-	loc, err := time.LoadLocation(tz)
-	if err != nil {
-		loc = time.UTC
-	}
-	switch h := now.In(loc).Hour(); {
-	case h < 12:
-		return "Good morning"
-	case h < 17:
-		return "Good afternoon"
-	default:
-		return "Good evening"
-	}
-}
-
-func (a *App) today(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	u := currentUser(r)
-	org, err := a.store.Org(ctx)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	d := todayData{Greeting: greeting(a.now(), org.TimeZone)}
-
-	// Getting-started checklist (admins only). Items are added as features ship.
-	if u.Role.AtLeast(store.RoleAdmin) {
-		n, err := a.store.CountUsers(ctx)
-		if err != nil {
-			a.serverError(w, r, err)
-			return
-		}
-		invites, err := a.store.PendingInvites(ctx, a.now())
-		if err != nil {
-			a.serverError(w, r, err)
-			return
-		}
-		nSpecies, err := a.store.CountActiveSpecies(ctx)
-		if err != nil {
-			a.serverError(w, r, err)
-			return
-		}
-		nLocations, err := a.store.CountLocations(ctx)
-		if err != nil {
-			a.serverError(w, r, err)
-			return
-		}
-		nAnimals, err := a.store.CountAnimals(ctx)
-		if err != nil {
-			a.serverError(w, r, err)
-			return
-		}
-		nFed, err := a.store.CountCareLogs(ctx, "fed")
-		if err != nil {
-			a.serverError(w, r, err)
-			return
-		}
-		d.Checklist = []checklistItem{
-			{Label: "Set up your rescue", Href: "/settings", Done: true},
-			{Label: "Choose the species you care for", Href: "/settings/species/library", Done: nSpecies > 0},
-			{Label: "Add your rooms and enclosures", Href: "/settings/locations", Done: nLocations > 0},
-			{Label: "Add your first animal", Href: "/animals/new", Done: nAnimals > 0},
-			{Label: "Log a feeding", Href: "/animals", Done: nFed > 0},
-			{Label: "Invite your team", Href: "/settings/team", Done: n > 1 || len(invites) > 0},
-		}
-		d.ChecklistDone = true
-		for _, c := range d.Checklist {
-			d.ChecklistDone = d.ChecklistDone && c.Done
-		}
-	}
-	a.render(w, r, http.StatusOK, "today", Page{Title: "Today", Active: "today", Org: org, Data: d})
-}
 
 func (a *App) accountForm(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)

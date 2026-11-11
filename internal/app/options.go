@@ -27,8 +27,8 @@ var timeZones = []Option{
 }
 
 var unitSystems = []Option{
-	{"us", "US: pounds/ounces, inches, °F"},
-	{"metric", "Metric: grams/kilograms, centimeters, °C"},
+	{"us", "US: °F and inches"},
+	{"metric", "Metric: °C and centimeters"},
 }
 
 var currencies = []Option{

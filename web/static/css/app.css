@@ -384,3 +384,19 @@ details.card > summary { cursor: pointer; }
 .danger-zone > form { margin-top: 12px; }
 .subnav { scrollbar-width: none; }
 .subnav::-webkit-scrollbar { display: none; }
+
+/* ---------- M4: Today ---------- */
+.count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; margin-left: 6px;
+  border-radius: 999px; background: var(--surface-2); font-size: 0.85rem; vertical-align: middle; }
+.card-attention { border-color: var(--danger); }
+.card-attention .count { background: var(--danger-soft); color: var(--danger); }
+.reason { display: block; color: var(--danger); font-weight: 600; font-size: 0.95rem; }
+.text-warn { color: var(--warn); font-weight: 600; }
+.mini-thumb { width: 48px; height: 48px; flex: none; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-2); }
+.mini-thumb.placeholder { display: inline-grid; place-items: center; color: var(--muted); }
+.mini-thumb.placeholder .icon { width: 20px; height: 20px; }
+.feed-row { align-items: center; }
+.feed-row .row-link { flex: 1 1 260px; }
+.feed-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.feed-row.is-overdue .mini-thumb { outline: 3px solid var(--warn-soft); }
+.empty-inline { padding: 8px 0; }

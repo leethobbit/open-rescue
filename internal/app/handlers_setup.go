@@ -226,10 +226,11 @@ func (a *App) setupLocationsSubmit(w http.ResponseWriter, r *http.Request) {
 
 func orgToForm(o store.Org) map[string]string {
 	f := map[string]string{
-		"org_name": o.Name,
-		"timezone": o.TimeZone,
-		"units":    o.Units,
-		"currency": o.Currency,
+		"org_name":     o.Name,
+		"timezone":     o.TimeZone,
+		"units":        o.Units,
+		"currency":     o.Currency,
+		"weight_units": o.WeightUnits,
 	}
 	if !validOption(timeZones, o.TimeZone) {
 		f["timezone"] = "other"
@@ -246,9 +247,13 @@ func parseOrgForm(r *http.Request) (store.Org, map[string]string, map[string]str
 		"timezone_other": strings.TrimSpace(r.PostFormValue("timezone_other")),
 		"units":          r.PostFormValue("units"),
 		"currency":       r.PostFormValue("currency"),
+		"weight_units":   r.PostFormValue("weight_units"),
 	}
 	errs := map[string]string{}
-	org := store.Org{Name: form["org_name"], Units: form["units"], Currency: form["currency"]}
+	org := store.Org{Name: form["org_name"], Units: form["units"], Currency: form["currency"], WeightUnits: form["weight_units"]}
+	if org.WeightUnits != "us" {
+		org.WeightUnits = "metric"
+	}
 	if org.Name == "" {
 		errs["org_name"] = "Please enter your rescue's name."
 	} else if len(org.Name) > 120 {

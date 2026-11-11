@@ -22,11 +22,18 @@
 </label>
 
 <fieldset class="field">
-  <legend class="label">Units</legend>
+  <legend class="label">Temperatures and sizes</legend>
   {{range .Data.UnitSystems}}
   <label class="choice"><input type="radio" name="units" value="{{.Value}}"{{if eq .Value $.Form.units}} checked{{end}}> {{.Label}}</label>
   {{end}}
   {{with .Errors.units}}<span class="error">{{.}}</span>{{end}}
+</fieldset>
+
+<fieldset class="field">
+  <legend class="label">Weigh animals in</legend>
+  <span class="hint">Most reptile keepers use grams, even in the US.</span>
+  <label class="choice"><input type="radio" name="weight_units" value="metric"{{if ne .Form.weight_units "us"}} checked{{end}}> Grams and kilograms</label>
+  <label class="choice"><input type="radio" name="weight_units" value="us"{{if eq .Form.weight_units "us"}} checked{{end}}> Pounds and ounces</label>
 </fieldset>
 
 <label class="field">

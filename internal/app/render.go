@@ -152,7 +152,15 @@ var funcs = template.FuncMap{
 	"locRow":        func(l store.Location, p Page) locRowData { return locRowData{Loc: l, Page: p} },
 	"statusLabel":   func(s string) string { return labelOr(statusLabels, s) },
 	"since":         func(stored, tz string) string { return ago(stored, time.Now(), tz) },
-	"statusTone":    func(s string) string { return statusTone[s] },
+	// day renders a YYYY-MM-DD date as "Nov 11, 2026".
+	"day": func(d string) string {
+		t, err := time.Parse("2006-01-02", d)
+		if err != nil {
+			return d
+		}
+		return t.Format("Jan 2, 2006")
+	},
+	"statusTone": func(s string) string { return statusTone[s] },
 	"weight": func(g *int, system string) string {
 		if g == nil {
 			return ""
