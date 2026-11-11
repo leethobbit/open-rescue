@@ -1,0 +1,212 @@
+package app
+
+import (
+	"database/sql"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/leethobbit/open-rescue/internal/auth"
+	"github.com/leethobbit/open-rescue/internal/store"
+)
+
+// Setup wizard. Step 1 creates the first admin (guarded by the one-time setup
+// code from the server log). Step 2 records the rescue's details. Later
+// milestones add species, locations and team steps.
+
+func (a *App) setupAdminForm(w http.ResponseWriter, r *http.Request) {
+	if a.setupDone.Load() {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	n, err := a.store.CountUsers(r.Context())
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if n > 0 { // admin exists; continue to step 2
+		http.Redirect(w, r, "/setup/rescue", http.StatusSeeOther)
+		return
+	}
+	a.render(w, r, http.StatusOK, "setup_admin", Page{Title: "Welcome to Open Rescue"})
+}
+
+func (a *App) setupAdminSubmit(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	if a.setupDone.Load() {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	now := a.now()
+	ip := a.clientIP(r)
+	form := map[string]string{
+		"display_name": strings.TrimSpace(r.PostFormValue("display_name")),
+		"email":        strings.TrimSpace(r.PostFormValue("email")),
+	}
+	page := func(status int, errs map[string]string) {
+		a.render(w, r, status, "setup_admin", Page{Title: "Welcome to Open Rescue", Form: form, Errors: errs})
+	}
+
+	if !a.limiter.Allowed(ip, now) {
+		page(http.StatusTooManyRequests, map[string]string{"setup_code": "Too many attempts. Wait 15 minutes and try again."})
+		return
+	}
+	errs := map[string]string{}
+	if !auth.SetupCodeMatches(a.cfg.SetupCode, r.PostFormValue("setup_code")) {
+		a.limiter.Fail(ip, now)
+		errs["setup_code"] = "That code doesn't match. It's printed in the window or log where Open Rescue is running."
+	}
+	if form["display_name"] == "" {
+		errs["display_name"] = "Please enter your name."
+	}
+	if !strings.Contains(form["email"], "@") {
+		errs["email"] = "Please enter a valid email address. It's what you'll sign in with."
+	}
+	if msg := passwordProblem(r.PostFormValue("password"), r.PostFormValue("password_confirm")); msg != "" {
+		errs["password"] = msg
+	}
+	if len(errs) > 0 {
+		page(http.StatusUnprocessableEntity, errs)
+		return
+	}
+	hash, err := a.hasher.Hash(r.PostFormValue("password"))
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+
+	var userID int64
+	var alreadyDone bool
+	err = a.store.InTx(ctx, func(tx *sql.Tx) error {
+		var n int
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM users`).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			alreadyDone = true
+			return nil
+		}
+		id, err := a.store.CreateUser(ctx, tx, store.User{
+			Email: form["email"], DisplayName: form["display_name"], Role: store.RoleAdmin, PasswordHash: hash,
+		}, now)
+		if err != nil {
+			return err
+		}
+		userID = id
+		if err := a.store.SetSetting(ctx, tx, store.KeySetupStep, "rescue"); err != nil {
+			return err
+		}
+		return a.store.Audit(ctx, tx, now, id, store.ActionCreate, "user", id, "First admin created during setup")
+	})
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if alreadyDone {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	a.limiter.Reset(ip)
+	if err := a.startSession(w, r, userID); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/setup/rescue", http.StatusSeeOther)
+}
+
+func (a *App) setupRescueForm(w http.ResponseWriter, r *http.Request) {
+	if a.setupDone.Load() {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	org, err := a.store.Org(r.Context())
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	form := orgToForm(org)
+	if org.Name == "" {
+		form["timezone"] = "America/New_York"
+	}
+	a.render(w, r, http.StatusOK, "setup_rescue", Page{Title: "About your rescue", Org: org, Form: form,
+		Data: newOrgFormData(form["timezone"])})
+}
+
+func (a *App) setupRescueSubmit(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	if a.setupDone.Load() {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	org, form, errs := parseOrgForm(r)
+	if len(errs) > 0 {
+		a.render(w, r, http.StatusUnprocessableEntity, "setup_rescue", Page{Title: "About your rescue",
+			Form: form, Errors: errs, Data: newOrgFormData(form["timezone"])})
+		return
+	}
+	u := currentUser(r)
+	now := a.now()
+	err := a.store.InTx(ctx, func(tx *sql.Tx) error {
+		if err := a.store.SaveOrgDetails(ctx, tx, org); err != nil {
+			return err
+		}
+		if err := a.store.SetSetting(ctx, tx, store.KeySetupStep, "done"); err != nil {
+			return err
+		}
+		return a.store.Audit(ctx, tx, now, u.ID, store.ActionUpdate, "settings", 0, "Setup finished: "+org.Name)
+	})
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	a.setupDone.Store(true) // from now on the setup code is never checked again
+	a.flash(w, r, "You're all set. Welcome to Open Rescue!")
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func orgToForm(o store.Org) map[string]string {
+	f := map[string]string{
+		"org_name": o.Name,
+		"timezone": o.TimeZone,
+		"units":    o.Units,
+		"currency": o.Currency,
+	}
+	if !validOption(timeZones, o.TimeZone) {
+		f["timezone"] = "other"
+		f["timezone_other"] = o.TimeZone
+	}
+	return f
+}
+
+// parseOrgForm validates the rescue-details form used by setup and settings.
+func parseOrgForm(r *http.Request) (store.Org, map[string]string, map[string]string) {
+	form := map[string]string{
+		"org_name":       strings.TrimSpace(r.PostFormValue("org_name")),
+		"timezone":       r.PostFormValue("timezone"),
+		"timezone_other": strings.TrimSpace(r.PostFormValue("timezone_other")),
+		"units":          r.PostFormValue("units"),
+		"currency":       r.PostFormValue("currency"),
+	}
+	errs := map[string]string{}
+	org := store.Org{Name: form["org_name"], Units: form["units"], Currency: form["currency"]}
+	if org.Name == "" {
+		errs["org_name"] = "Please enter your rescue's name."
+	} else if len(org.Name) > 120 {
+		errs["org_name"] = "That name is too long (120 characters max)."
+	}
+	tz := form["timezone"]
+	if tz == "other" {
+		tz = form["timezone_other"]
+	}
+	if _, err := time.LoadLocation(tz); err != nil || tz == "" || tz == "Local" {
+		errs["timezone"] = "Pick a time zone from the list, or enter one like America/Toronto."
+	}
+	org.TimeZone = tz
+	if !validOption(unitSystems, org.Units) {
+		errs["units"] = "Pick a unit system."
+	}
+	if !validOption(currencies, org.Currency) {
+		errs["currency"] = "Pick a currency."
+	}
+	return org, form, errs
+}

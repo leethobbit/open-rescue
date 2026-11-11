@@ -1,0 +1,43 @@
+{{define "content"}}
+<section class="card narrow">
+  <p class="eyebrow">Setup · Step 1 of 2</p>
+  <h1>Welcome to Open Rescue</h1>
+  <p class="lead">Let's create your account. You'll be the admin, which means you can invite the rest of your team later.</p>
+
+  <form method="post" action="/setup" class="stack">
+    <label class="field">
+      <span class="label">Setup code</span>
+      <span class="hint">When Open Rescue started, it showed an 8-character code in its window or server log. It stops strangers from claiming a new install.</span>
+      <input name="setup_code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" required class="mono">
+      {{with .Errors.setup_code}}<span class="error">{{.}}</span>{{end}}
+    </label>
+
+    <label class="field">
+      <span class="label">Your name</span>
+      <input name="display_name" value="{{.Form.display_name}}" autocomplete="name" required>
+      {{with .Errors.display_name}}<span class="error">{{.}}</span>{{end}}
+    </label>
+
+    <label class="field">
+      <span class="label">Email</span>
+      <span class="hint">You'll sign in with this.</span>
+      <input type="email" name="email" value="{{.Form.email}}" autocomplete="username" required>
+      {{with .Errors.email}}<span class="error">{{.}}</span>{{end}}
+    </label>
+
+    <label class="field">
+      <span class="label">Password</span>
+      <span class="hint">At least 8 characters. A short phrase is easy to remember and hard to guess.</span>
+      <input type="password" name="password" autocomplete="new-password" required minlength="8">
+      {{with .Errors.password}}<span class="error">{{.}}</span>{{end}}
+    </label>
+
+    <label class="field">
+      <span class="label">Type the password again</span>
+      <input type="password" name="password_confirm" autocomplete="new-password" required minlength="8">
+    </label>
+
+    <button class="btn btn-primary btn-block" type="submit">Create my account</button>
+  </form>
+</section>
+{{end}}

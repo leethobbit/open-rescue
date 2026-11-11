@@ -1,0 +1,78 @@
+{{define "content"}}
+<header class="page-head"><h1>Settings</h1></header>
+{{template "settingsnav" .}}
+
+{{with .Data.NewLink}}
+<section class="card highlight" role="status">
+  {{if eq $.Data.NewLinkKind "reset"}}
+  <h2>Password reset link for {{$.Data.NewLinkFor}}</h2>
+  <p>Send this link by text or email. It works once and expires in 2 days.</p>
+  {{else}}
+  <h2>Invite link for {{$.Data.NewLinkFor}}</h2>
+  <p>Send this link by text or email. It works once and expires in 7 days.</p>
+  {{end}}
+  <div class="copy-row">
+    <input id="new-link" class="mono" value="{{.}}" readonly>
+    <button class="btn btn-primary" type="button" data-copy="new-link">{{template "icon" "copy"}}<span>Copy</span></button>
+  </div>
+  <p class="muted small">For your security this link is only shown once. If it's lost, make a new one.</p>
+</section>
+{{end}}
+
+<section class="card">
+  <h2>Invite someone</h2>
+  <form method="post" action="/settings/team/invite" class="stack">
+    <label class="field">
+      <span class="label">Their email</span>
+      <input type="email" name="email" value="{{.Form.email}}" required>
+      {{with .Errors.email}}<span class="error">{{.}}</span>{{end}}
+    </label>
+    <fieldset class="field">
+      <legend class="label">What can they do?</legend>
+      {{range .Data.RoleOptions}}
+      <label class="choice"><input type="radio" name="role" value="{{.Value}}"{{if or (eq .Value $.Form.role) (and (not $.Form.role) (eq .Value "volunteer"))}} checked{{end}}> {{.Label}}</label>
+      {{end}}
+      {{with .Errors.role}}<span class="error">{{.}}</span>{{end}}
+    </fieldset>
+    <div class="actions"><button class="btn btn-primary" type="submit">Create invite link</button></div>
+  </form>
+</section>
+
+{{if .Data.Invites}}
+<section class="card">
+  <h2>Waiting to join</h2>
+  <ul class="rows">
+    {{range .Data.Invites}}
+    <li class="row">
+      <div class="row-main"><strong>{{.Email}}</strong><small class="muted">{{roleLabel .Role}} · expires {{localTime .ExpiresAt $.Org.TimeZone}}</small></div>
+      <form method="post" action="/settings/team/invite/{{.ID}}/revoke"><button class="btn btn-small" type="submit">Cancel invite</button></form>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+<section class="card">
+  <h2>Team</h2>
+  <ul class="rows">
+    {{range .Data.Users}}
+    <li class="row{{if not .Active}} is-inactive{{end}}">
+      <div class="row-main">
+        <span class="avatar small" aria-hidden="true">{{initials .DisplayName}}</span>
+        <div><strong>{{.DisplayName}}</strong>{{if not .Active}} <span class="badge">Deactivated</span>{{end}}<small class="muted block">{{.Email}}{{with .LastLoginAt}} · last signed in {{localTime . $.Org.TimeZone}}{{end}}</small></div>
+      </div>
+      <form method="post" action="/settings/team/{{.ID}}" class="row-form">
+        <select name="role" aria-label="Role for {{.DisplayName}}">
+          <option value="volunteer"{{if eq .Role "volunteer"}} selected{{end}}>Volunteer</option>
+          <option value="staff"{{if eq .Role "staff"}} selected{{end}}>Staff</option>
+          <option value="admin"{{if eq .Role "admin"}} selected{{end}}>Admin</option>
+        </select>
+        <label class="choice compact"><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> Active</label>
+        <button class="btn btn-small" type="submit">Save</button>
+      </form>
+      <form method="post" action="/settings/team/{{.ID}}/reset"><button class="btn btn-small btn-quiet" type="submit">Reset password</button></form>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}

@@ -1,0 +1,16 @@
+# Private planning notes: owned by the maintainer's Obsidian vault (DKB) via a junction. Never commit.
+/docs/
+
+# Runtime data (database, photos, backups)
+/data/
+
+# Build output
+/openrescue
+/openrescue.exe
+/dist/
+
+# Local tooling
+.claude/settings.local.json
+.playwright-mcp/
+*.test
+*.out

@@ -1,0 +1,18 @@
+{{define "bare"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{template "head" .}}
+</head>
+<body class="bare">
+  <main class="bare-main" id="main">
+    <div class="bare-brand">
+      <span class="brand-mark">{{template "icon" "paw"}}</span>
+      <span>{{if .Org.Name}}{{.Org.Name}}{{else}}Open Rescue{{end}}</span>
+    </div>
+    {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+</body>
+</html>{{end}}

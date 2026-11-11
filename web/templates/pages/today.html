@@ -1,0 +1,29 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>{{.Data.Greeting}}, {{.User.FirstName}}</h1>
+</header>
+
+{{if and .Data.Checklist (not .Data.ChecklistDone)}}
+<section class="card">
+  <h2>Getting started</h2>
+  <p class="muted">A few steps to get your rescue running. This card disappears once they're all done.</p>
+  <ul class="checklist">
+    {{range .Data.Checklist}}
+    <li class="{{if .Done}}is-done{{end}}">
+      <a href="{{.Href}}">
+        <span class="check">{{if .Done}}{{template "icon" "check"}}{{else}}{{template "icon" "circle"}}{{end}}</span>
+        <span>{{.Label}}</span>
+        {{if not .Done}}<span class="go">{{template "icon" "arrow"}}</span>{{end}}
+      </a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+<section class="card empty">
+  <div class="empty-icon">{{template "icon" "sun"}}</div>
+  <h2>Nothing needs doing right now</h2>
+  <p class="muted">This page is your daily to-do list. As animals are added, it will show feedings that are due, medications to give, animals in quarantine, and who's on shift today.</p>
+</section>
+{{end}}

@@ -1,0 +1,7 @@
+# LF everywhere so builds and diffs match across Windows/macOS/Linux.
+* text=auto eol=lf
+
+# Vendored assets must stay byte-identical to their recorded SHA-256.
+web/static/vendor/** -text -diff
+*.png binary
+*.ico binary

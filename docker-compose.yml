@@ -1,0 +1,19 @@
+# Open Rescue: one rescue per service. Data (database, photos, backups) lives in the
+# named volume "openrescue-data" (a bind mount would be root-owned and unwritable).
+# First run: `docker compose up -d --build`, then `docker compose logs openrescue` shows the setup code.
+services:
+  openrescue:
+    build: .
+    image: openrescue:local
+    restart: unless-stopped
+    ports:
+      - "${OPENRESCUE_PORT:-8080}:8080"   # host port; override with OPENRESCUE_PORT=xxxx
+    volumes:
+      - openrescue-data:/data
+    environment:
+      # Set both to 1 when running behind an HTTPS reverse proxy (Caddy, Traefik, nginx).
+      OPENRESCUE_TRUST_PROXY: "0"
+      OPENRESCUE_SECURE_COOKIES: "0"
+
+volumes:
+  openrescue-data:

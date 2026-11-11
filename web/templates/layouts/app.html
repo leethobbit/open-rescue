@@ -1,0 +1,55 @@
+{{define "app"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{template "head" .}}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <span class="brand-mark">{{template "icon" "paw"}}</span>
+        <span class="brand-name">{{.Org.Name}}</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        {{range .Nav}}
+        <a href="{{.Href}}" class="nav-item{{if eq .Key $.Active}} is-active{{end}}"{{if eq .Key $.Active}} aria-current="page"{{end}}>
+          {{template "icon" .Icon}}<span>{{.Label}}</span>
+        </a>
+        {{end}}
+      </nav>
+      <div class="sidebar-foot">
+        <a class="me" href="/account">
+          <span class="avatar" aria-hidden="true">{{initials .User.DisplayName}}</span>
+          <span class="me-text"><strong>{{.User.DisplayName}}</strong><small>{{roleLabel .User.Role}}</small></span>
+        </a>
+        <form method="post" action="/logout"><button class="btn-link" type="submit">Sign out</button></form>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <a class="brand" href="/">
+          <span class="brand-mark">{{template "icon" "paw"}}</span>
+          <span class="brand-name">{{.Org.Name}}</span>
+        </a>
+        <a class="avatar" href="/account" aria-label="Your account">{{initials .User.DisplayName}}</a>
+      </header>
+      <main class="main" id="main">
+        {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
+        {{template "content" .}}
+      </main>
+    </div>
+
+    <nav class="tabbar" aria-label="Main">
+      {{range .Nav}}
+      <a href="{{.Href}}" class="tab{{if eq .Key $.Active}} is-active{{end}}"{{if eq .Key $.Active}} aria-current="page"{{end}}>
+        {{template "icon" .Icon}}<span>{{.Label}}</span>
+      </a>
+      {{end}}
+    </nav>
+  </div>
+</body>
+</html>{{end}}

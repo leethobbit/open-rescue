@@ -1,0 +1,7 @@
+{{define "settingsnav"}}
+<nav class="subnav" aria-label="Settings">
+  <a href="/settings"{{if eq .Title "Settings"}} class="is-active" aria-current="page"{{end}}>Rescue details</a>
+  <a href="/settings/team"{{if eq .Title "Team"}} class="is-active" aria-current="page"{{end}}>Team</a>
+  <a href="/settings/activity"{{if eq .Title "Activity"}} class="is-active" aria-current="page"{{end}}>Activity</a>
+</nav>
+{{end}}

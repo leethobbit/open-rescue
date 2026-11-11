@@ -1,0 +1,39 @@
+{{/* Rescue-details fields shared by setup step 2 and Settings. Expects a Page whose Data is orgFormData. */}}
+{{define "orgfields"}}
+<label class="field">
+  <span class="label">Rescue name</span>
+  <input name="org_name" value="{{.Form.org_name}}" maxlength="120" required autocomplete="organization">
+  {{with .Errors.org_name}}<span class="error">{{.}}</span>{{end}}
+</label>
+
+<label class="field">
+  <span class="label">Time zone</span>
+  <span class="hint">Used for "today", feeding times and reports.</span>
+  <select name="timezone" data-other-toggle="tz-other">
+    {{range .Data.TimeZones}}<option value="{{.Value}}"{{if eq .Value $.Form.timezone}} selected{{end}}>{{.Label}}</option>{{end}}
+    <option value="other"{{if eq .Form.timezone "other"}} selected{{end}}>Somewhere else…</option>
+  </select>
+  {{with .Errors.timezone}}<span class="error">{{.}}</span>{{end}}
+</label>
+<label class="field" id="tz-other"{{if ne .Form.timezone "other"}} hidden{{end}}>
+  <span class="label">Time zone name</span>
+  <span class="hint">For example America/Toronto or Europe/Madrid.</span>
+  <input name="timezone_other" value="{{.Form.timezone_other}}">
+</label>
+
+<fieldset class="field">
+  <legend class="label">Units</legend>
+  {{range .Data.UnitSystems}}
+  <label class="choice"><input type="radio" name="units" value="{{.Value}}"{{if eq .Value $.Form.units}} checked{{end}}> {{.Label}}</label>
+  {{end}}
+  {{with .Errors.units}}<span class="error">{{.}}</span>{{end}}
+</fieldset>
+
+<label class="field">
+  <span class="label">Currency</span>
+  <select name="currency">
+    {{range .Data.Currencies}}<option value="{{.Value}}"{{if eq .Value $.Form.currency}} selected{{end}}>{{.Label}}</option>{{end}}
+  </select>
+  {{with .Errors.currency}}<span class="error">{{.}}</span>{{end}}
+</label>
+{{end}}

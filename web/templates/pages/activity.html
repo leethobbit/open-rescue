@@ -1,0 +1,19 @@
+{{define "content"}}
+<header class="page-head"><h1>Settings</h1></header>
+{{template "settingsnav" .}}
+<section class="card">
+  <h2>Recent activity</h2>
+  <p class="muted">Every change anyone makes is recorded here: who, when and what.</p>
+  {{if .Data}}
+  <ul class="rows">
+    {{range .Data}}
+    <li class="row">
+      <div class="row-main"><div><strong>{{.UserName}}</strong> · {{.Summary}}<small class="muted block">{{localTime .At $.Org.TimeZone}}</small></div></div>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted">Nothing yet.</p>
+  {{end}}
+</section>
+{{end}}

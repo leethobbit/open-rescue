@@ -1,0 +1,32 @@
+{{define "content"}}
+<section class="card narrow">
+  {{if eq .Data.Invite.Kind "reset"}}
+  <h1>Choose a new password</h1>
+  <p class="lead">For <strong>{{.Data.Invite.Email}}</strong>. This link works once.</p>
+  {{else}}
+  <h1>Join the team</h1>
+  <p class="lead">You've been invited as <strong>{{roleLabel .Data.Invite.Role}}</strong>. You'll sign in with <strong>{{.Data.Invite.Email}}</strong>.</p>
+  {{end}}
+
+  <form method="post" class="stack">
+    {{if ne .Data.Invite.Kind "reset"}}
+    <label class="field">
+      <span class="label">Your name</span>
+      <input name="display_name" value="{{.Form.display_name}}" autocomplete="name" required>
+      {{with .Errors.display_name}}<span class="error">{{.}}</span>{{end}}
+    </label>
+    {{end}}
+    <label class="field">
+      <span class="label">Password</span>
+      <span class="hint">At least 8 characters.</span>
+      <input type="password" name="password" autocomplete="new-password" required minlength="8">
+      {{with .Errors.password}}<span class="error">{{.}}</span>{{end}}
+    </label>
+    <label class="field">
+      <span class="label">Type the password again</span>
+      <input type="password" name="password_confirm" autocomplete="new-password" required minlength="8">
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">{{if eq .Data.Invite.Kind "reset"}}Save password{{else}}Join{{end}}</button>
+  </form>
+</section>
+{{end}}

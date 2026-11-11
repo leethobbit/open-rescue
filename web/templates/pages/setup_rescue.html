@@ -1,0 +1,11 @@
+{{define "content"}}
+<section class="card narrow">
+  <p class="eyebrow">Setup · Step 2 of 2</p>
+  <h1>About your rescue</h1>
+  <p class="lead">You can change any of this later in Settings.</p>
+  <form method="post" action="/setup/rescue" class="stack">
+    {{template "orgfields" .}}
+    <button class="btn btn-primary btn-block" type="submit">Finish setup</button>
+  </form>
+</section>
+{{end}}

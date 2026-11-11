@@ -1,0 +1,9 @@
+.git
+docs
+data
+dist
+design
+*.exe
+*.test
+.claude
+.playwright-mcp

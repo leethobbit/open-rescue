@@ -1,0 +1,94 @@
+# Open Rescue
+
+## What this project is
+
+A self-hostable, exotics-first rescue management web app (AGPL-3.0, public). Go stdlib + `html/template` +
+htmx 2.0.10, SQLite through `modernc.org/sqlite`. **One rescue = one process = one data dir.** Each instance has
+multiple users (admin / staff / volunteer). Deploy: a double-clicked Windows exe, or Docker Compose.
+Product spec: `design/v1-spec.md`. Planned schema: `design/data-model.md`.
+
+## Stack reference
+
+House Go conventions (maintainer-local, not in the repo): `~/.claude/docs/go-stack.md`. **Dependency gate:**
+no new Go module or vendored JS/CSS without proposing it (version, maintainer, last release, transitive deps,
+justification) and getting explicit approval in the current session. Approved so far: `modernc.org/sqlite`
+v1.59.0 and htmx 2.0.10.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `go build ./...` | Compile |
+| `go test ./...` | All tests (handler tests drive real HTTP through `httptest`) |
+| `go vet ./...` / `gofmt -l .` | Static checks; gofmt must print nothing |
+| `go run ./cmd/openrescue -addr 127.0.0.1:8099 -data ./data` | Local run; prints the setup code on a fresh data dir |
+| `docker compose up -d --build` | Container run; `docker compose logs openrescue` shows the setup code |
+
+Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
+
+## Architecture rules
+
+- **SQL lives only in `internal/store/`.** One function per query, hand-written SQL. Handlers never call
+  `ExecContext` directly. If a handler needs a query, add a store method.
+- **Every write is audited in the same transaction**: `store.InTx(ctx, func(tx) { ...; store.Audit(ctx, tx, ...) })`.
+- **Timestamps:** store UTC with `store.FormatTime` (fixed width). Never use `time.RFC3339Nano` for stored values;
+  it trims zeros and breaks text ordering. Dates without a time of day are `YYYY-MM-DD`.
+- **Canonical units in the DB:** grams, cm, °C, integer cents. Convert only in the view layer from org settings.
+- **Roles:** guard routes with `a.require(store.RoleX, handler)` in `internal/app/app.go`. Never check roles inside
+  templates for security; templates only hide UI.
+- **Nav shows only shipped sections**: add a row to `navEntries` in `internal/app/render.go` when a section ships.
+- **Pages:** every page template must be registered in `pageLayouts` (`render.go`) under the `app` or `bare`
+  layout. Pages define `content`; shared bits are `{{define}}` partials in `web/templates/partials/`.
+- **No inline JS or CSS.** The CSP is `script-src 'self'; style-src 'self'`. Put behavior in `web/static/js/app.js`,
+  hooked by `data-*` attributes.
+- **No multi-tenancy in code.** Hosting several rescues means several processes behind a reverse proxy.
+- **Errors shown to users are plain sentences** in rescue language ("Please enter your name."), never codes.
+
+## Key files
+
+| Path | Purpose |
+|---|---|
+| `cmd/openrescue/main.go` | Flags/env, opens DB, migrates, setup-code banner, server lifecycle |
+| `internal/app/app.go` | Routes and middleware chain |
+| `internal/app/render.go` | Page registry, nav, template funcs, render/error helpers |
+| `internal/store/` | All SQL, plus the Querier interface and the InTx helper |
+| `internal/db/migrations/` | Numbered `NNNN_name.sql` migrations, embedded |
+| `internal/auth/auth.go` | PBKDF2 hashing, tokens, setup code, login rate limiter |
+| `web/static/css/app.css` | Hand-written CSS with design tokens; light and dark |
+| `design/v1-spec.md` | Scope, roles, milestones M1 to M10. Check the milestone before building |
+
+## Common operations
+
+| Task | Pattern |
+|---|---|
+| New page | Template in `web/templates/pages/`, register in `pageLayouts`, handler method on `*App`, route in `Handler()` |
+| New query | Method on `*store.Store`; write methods take a `Querier` so they can join a transaction |
+| New table or column | Next migration file. Never edit an applied migration |
+| Form validation | Re-render the same page with `Errors`/`Form` maps and status 422; redirect with `a.flash` on success |
+| Small interactivity | A `data-*` hook in `app.js`; htmx `hx-*` for partial swaps; no inline handlers |
+| A new icon | A branch in `web/templates/partials/icons.html` (24×24 stroke) |
+| Test a flow | Extend `internal/app/app_test.go` using the `harness` (real server, cookie jar, no auto-redirect) |
+
+## Adding a feature slice (in order)
+
+1. Read the milestone row and section in `design/v1-spec.md`. Build nothing outside it.
+2. Add a migration `internal/db/migrations/NNNN_<name>.sql`, then update `design/data-model.md` if it differs.
+3. Add store methods (with audit calls in the write paths).
+4. Add the handlers and routes, guarded with `a.require`.
+5. Add the templates, register them in `pageLayouts`, and add a nav row if this is a new section.
+6. Write handler tests for the happy path plus one permission denial.
+7. Run `gofmt -l .`, `go vet ./...` and `go test ./...`, all clean.
+8. Run the binary and check the page at 390px and 1280px wide.
+
+## Gotchas
+
+1. **`go get` silently upgraded the Go version.** `modernc.org/sqlite` v1.60+ requires Go 1.26, so the go
+   directive auto-bumped and a toolchain was downloaded. Use `GOTOOLCHAIN=local` and stay on sqlite ≤ v1.59.0
+   until the project moves to Go 1.26 on purpose.
+2. **htmx 2 won't swap 4xx/5xx responses by default.** Forms that re-render with 422 would look dead. The
+   `responseHandling` config in `partials/head.html` swaps everything except 204. Keep it.
+3. **A bind-mounted `./data` is unwritable in the container**, because distroless runs as uid 65532 and the bind
+   mount is root-owned. Compose uses the named volume `openrescue-data`, which is initialized from the image's
+   owned `/data`.
+4. **The setup code only appears in stdout.** It's regenerated on every start until setup finishes. In Docker,
+   read it with `docker compose logs`.
