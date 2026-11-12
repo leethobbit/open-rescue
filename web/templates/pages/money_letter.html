@@ -1,0 +1,23 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="no-print letter-tools">
+  <a class="btn btn-quiet" href="/money/{{$d.Entry.ID}}">← Back</a>
+  <button class="btn btn-primary" type="button" data-print>Print</button>
+  <a class="btn btn-quiet" href="/settings/money">Change the wording</a>
+</div>
+{{if $d.Problems}}
+<div class="alert alert-info no-print" role="status">
+  <strong>Before you print:</strong>
+  <ul>{{range $d.Problems}}<li>{{.}}</li>{{end}}</ul>
+</div>
+{{end}}
+<article class="letter">
+  <header class="letter-head">
+    <strong class="letter-org">{{.Org.Name}}</strong>
+    {{range $d.OrgAddress}}<span>{{.}}</span>{{end}}
+  </header>
+  <p class="letter-date">{{$d.Today}}</p>
+  {{if $d.DonorLines}}<address class="letter-to">{{range $d.DonorLines}}<span>{{.}}</span>{{end}}</address>{{end}}
+  {{range $d.Paragraphs}}<p class="prewrap">{{.}}</p>{{end}}
+</article>
+{{end}}

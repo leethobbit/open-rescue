@@ -1,0 +1,51 @@
+{{define "content"}}
+{{$d := .Data}}{{$e := $d.Entry}}{{$cur := .Org.Currency}}
+<p class="small"><a href="/money?month={{$e.Date}}">← Money</a></p>
+<header class="page-head">
+  <div>
+    <h1>{{if $e.Income}}{{ledgerKind $e.Kind}}{{else}}Expense{{with $e.CategoryName}}: {{.}}{{end}}{{end}}</h1>
+    <p class="muted">{{day $e.Date}}{{with $e.Who}} · {{.}}{{end}}</p>
+  </div>
+  <a class="btn" href="/money/{{$e.ID}}/edit">Edit</a>
+</header>
+
+{{if $d.NeedLetter}}
+<div class="alert alert-info" role="status"><strong>This gift needs a thank-you letter.</strong> U.S. donors need a written acknowledgment for gifts of {{cents 25000 $cur}} or more to deduct them.</div>
+{{end}}
+
+<section class="card">
+  <dl class="facts">
+    <div><dt>{{if eq $e.Method "in_kind"}}Estimated value{{else}}Amount{{end}}</dt><dd class="money-big {{if $e.Income}}amt-in{{else}}amt-out{{end}}">{{cents $e.AmountCents $cur}}</dd></div>
+    <div><dt>Paid by</dt><dd>{{methodLabel $e.Method}}{{with $e.Reference}}<br><span class="muted small">No. {{.}}</span>{{end}}</dd></div>
+    {{if $e.PersonID}}<div><dt>From</dt><dd><a href="/people/{{$e.PersonID}}">{{$e.PersonName}}</a></dd></div>{{end}}
+    {{with $e.Payee}}<div><dt>Paid to</dt><dd>{{.}}</dd></div>{{end}}
+    {{if $e.AnimalID}}<div><dt>Animal</dt><dd><a href="/animals/{{$e.AnimalID}}">{{$e.AnimalName}}</a></dd></div>{{end}}
+  </dl>
+  {{with $e.InKind}}<p class="prewrap note"><strong>Donated items:</strong> {{.}}</p>{{end}}
+  {{with $e.Note}}<p class="prewrap note">{{.}}</p>{{end}}
+</section>
+
+{{if $d.CanLetter}}
+<section class="card" id="letter">
+  <h2>Thank-you letter</h2>
+  {{if $e.AcknowledgedAt}}
+  <p><span class="badge badge-ok">Sent</span> <span class="muted">Marked sent {{stamp $e.AcknowledgedAt $.Org.TimeZone}}</span></p>
+  {{else}}
+  <p class="muted">Not sent yet.</p>
+  {{end}}
+  <div class="actions">
+    <a class="btn{{if not $e.AcknowledgedAt}} btn-primary{{end}}" href="/money/{{$e.ID}}/letter">Open the letter to print</a>
+    <form method="post" action="/money/{{$e.ID}}/acknowledge">
+      {{if $e.AcknowledgedAt}}<input type="hidden" name="sent" value="0"><button class="btn btn-quiet" type="submit">Mark as not sent</button>
+      {{else}}<input type="hidden" name="sent" value="1"><button class="btn" type="submit">Mark as sent</button>{{end}}
+    </form>
+  </div>
+</section>
+{{end}}
+
+<section class="card">
+  <form method="post" action="/money/{{$e.ID}}/delete" data-confirm="Delete this {{lower (ledgerKind $e.Kind)}} of {{cents $e.AmountCents $cur}}?">
+    <button class="btn btn-danger" type="submit">Delete this entry</button>
+  </form>
+</section>
+{{end}}

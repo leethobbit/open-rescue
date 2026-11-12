@@ -1,0 +1,51 @@
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head"><h1>Settings</h1></header>
+{{template "settingsnav" .}}
+
+<form method="post" action="/settings/money" class="card stack">
+  <h2>Thank-you letters</h2>
+  <p class="muted">Printed from any donation. In the U.S., donors need one for gifts of $250 or more.</p>
+  <div class="grid-2">
+    <label class="field"><span class="label">Tax ID (EIN)</span>
+      <input name="tax_id" value="{{.Form.tax_id}}" maxlength="40" placeholder="12-3456789">
+      {{with .Errors.tax_id}}<span class="error">{{.}}</span>{{end}}</label>
+    <label class="field"><span class="label">Signed by</span>
+      <span class="hint">Name and title, for example: Jordan Smith, Director.</span>
+      <input name="letter_signer" value="{{.Form.letter_signer}}" maxlength="200">
+      {{with .Errors.letter_signer}}<span class="error">{{.}}</span>{{end}}</label>
+  </div>
+  <label class="field"><span class="label">Mailing address</span>
+    <span class="hint">Printed at the top of the letter.</span>
+    <textarea name="org_address" rows="3" maxlength="400">{{.Form.org_address}}</textarea>
+    {{with .Errors.org_address}}<span class="error">{{.}}</span>{{end}}</label>
+  <label class="field"><span class="label">Letter wording</span>
+    <span class="hint">These fill in by themselves: {donor} {gift} {date} {rescue} {tax_id} {signer}. Leave a blank line between paragraphs.</span>
+    <textarea name="letter_template" rows="14" maxlength="6000">{{.Form.letter_template}}</textarea>
+    {{with .Errors.letter_template}}<span class="error">{{.}}</span>{{end}}</label>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <button class="btn btn-quiet" type="submit" name="reset" value="1" data-confirm="Replace your wording with the original?">Put back the original wording</button>
+  </div>
+</form>
+
+<section class="card" id="categories">
+  <h2>Expense categories</h2>
+  <p class="muted">Every expense goes in one of these. Untick "In use" to retire one; past expenses keep it.</p>
+  <ul class="rows">
+    {{range $d.Categories}}
+    <li class="row{{if not .Active}} is-inactive{{end}}">
+      <form method="post" action="/settings/categories/{{.ID}}" class="row-form grow-form">
+        <input name="name" value="{{.Name}}" maxlength="60" aria-label="Category name">
+        <label class="choice compact"><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> In use</label>
+        <button class="btn btn-small" type="submit">Save</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  <form method="post" action="/settings/categories" class="inline-form">
+    <label class="field grow"><span class="label">Add a category</span><input name="name" maxlength="60" placeholder="For example: Transport"></label>
+    <button class="btn" type="submit">Add</button>
+  </form>
+</section>
+{{end}}

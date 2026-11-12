@@ -342,6 +342,9 @@ type personPageData struct {
 	Statuses   []Option
 	Missing    []Option // tags the person doesn't have yet
 	Shifts     personShifts
+	Giving     store.Giving
+	GivingYear int
+	Money      []store.LedgerEntry // recent entries with this person
 }
 
 // personShifts is the "Shifts and hours" card on a person's page.
@@ -392,6 +395,15 @@ func (a *App) personPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if d.Shifts, err = a.loadPersonShifts(r, p.ID); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	d.GivingYear = d.Shifts.Year
+	if d.Giving, err = a.store.PersonGiving(ctx, p.ID, fmt.Sprintf("%d-01-01", d.GivingYear)); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if d.Money, err = a.store.ListLedger(ctx, store.LedgerFilter{PersonID: p.ID, Limit: 8}); err != nil {
 		a.serverError(w, r, err)
 		return
 	}

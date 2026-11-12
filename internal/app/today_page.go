@@ -326,6 +326,9 @@ func (a *App) fillChecklist(r *http.Request, d *todayData) error {
 	if counts["calendar"], err = a.store.CountCalendarItems(ctx); err != nil {
 		return err
 	}
+	if counts["donations"], err = a.store.CountLedger(ctx, "donation"); err != nil {
+		return err
+	}
 	d.Checklist = []checklistItem{
 		{Label: "Set up your rescue", Href: "/settings", Done: true},
 		{Label: "Choose the species you care for", Href: "/settings/species/library", Done: counts["species"] > 0},
@@ -334,6 +337,7 @@ func (a *App) fillChecklist(r *http.Request, d *todayData) error {
 		{Label: "Log a feeding", Href: "/animals", Done: counts["fed"] > 0},
 		{Label: "Invite your team", Href: "/settings/team", Done: counts["users"] > 1 || len(invites) > 0},
 		{Label: "Add a volunteer shift", Href: "/calendar/new", Done: counts["calendar"] > 0},
+		{Label: "Record a donation", Href: "/money/new?kind=donation", Done: counts["donations"] > 0},
 	}
 	d.ChecklistDone = true
 	for _, c := range d.Checklist {

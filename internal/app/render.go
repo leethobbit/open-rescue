@@ -52,6 +52,11 @@ var pageLayouts = map[string]string{
 	"calendar_form":   "app",
 	"calendar_item":   "app",
 	"calendar_hours":  "app",
+	"money":           "app",
+	"money_form":      "app",
+	"money_entry":     "app",
+	"money_letter":    "print",
+	"money_settings":  "app",
 }
 
 // Page is the data every template receives.
@@ -108,8 +113,11 @@ var navEntries = []navEntry{
 	{NavItem{"calendar", "Calendar", "/calendar", "calendar"}, store.RoleVolunteer},
 	{NavItem{"medical", "Medical", "/medical", "cross"}, store.RoleStaff},
 	{NavItem{"people", "People", "/people", "people"}, store.RoleStaff},
-	{NavItem{"settings", "Settings", "/settings", "gear"}, store.RoleAdmin},
+	{NavItem{"money", "Money", "/money", "money"}, store.RoleStaff},
 }
+
+// Settings isn't a tab (the phone tab bar fits six): admins reach it from the
+// gear in the top bar, the sidebar footer and the account page.
 
 func navFor(u *store.User) []NavItem {
 	if u == nil {
@@ -232,6 +240,10 @@ var funcs = template.FuncMap{
 	"newItemURL":  newItemURL,
 	"weekURL":     weekURL,
 	"itemMinutes": itemMinutes,
+	"ledgerKind":  func(k string) string { return labelOr(ledgerKindLabels, k) },
+	"methodLabel": func(m string) string { return labelOr(methodLabels, m) },
+	"cents":       func(c int64, currency string) string { return units.FormatMoney(c, currency) },
+	"isAdmin":     func(u *store.User) bool { return u != nil && u.Role.AtLeast(store.RoleAdmin) },
 	"deref1":      func(b *bool) bool { return b != nil && *b },
 	"deref": func(p *int) int {
 		if p == nil {

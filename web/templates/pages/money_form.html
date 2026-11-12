@@ -1,0 +1,73 @@
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head"><h1>{{.Title}}</h1></header>
+<form method="post" class="stack money-form">
+  {{if .Errors}}<div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>{{end}}
+
+  <section class="card stack">
+    <fieldset class="field">
+      <legend class="label">What is it?</legend>
+      <div class="choice-row">
+        {{range $d.Kinds}}<label class="choice compact"><input type="radio" name="kind" value="{{.Value}}"{{if eq .Value $.Form.kind}} checked{{end}}> {{.Label}}</label>{{end}}
+      </div>
+      {{with .Errors.kind}}<span class="error">{{.}}</span>{{end}}
+    </fieldset>
+    <div class="grid-2">
+      <label class="field"><span class="label">Date</span>
+        <input type="date" name="date" value="{{.Form.date}}" required>
+        {{with .Errors.date}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">How it was paid</span>
+        <select name="method">{{range $d.Methods}}<option value="{{.Value}}"{{if eq .Value $.Form.method}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with .Errors.method}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Amount</span>
+        <span class="hint in-kind-only">For donated items, their estimated value (the donor's own estimate is fine). Can be left empty.</span>
+        <input name="amount" value="{{.Form.amount}}" inputmode="decimal" placeholder="0.00">
+        {{with .Errors.amount}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Check or receipt number</span>
+        <input name="reference" value="{{.Form.reference}}" maxlength="60">
+        {{with .Errors.reference}}<span class="error">{{.}}</span>{{end}}</label>
+    </div>
+    <label class="field in-kind-only"><span class="label">What was donated</span>
+      <span class="hint">For example: 2 bags of cypress mulch, a 40-gallon tank, frozen mice. This goes on the thank-you letter.</span>
+      <textarea name="in_kind" rows="2" maxlength="1000">{{.Form.in_kind}}</textarea>
+      {{with .Errors.in_kind}}<span class="error">{{.}}</span>{{end}}</label>
+  </section>
+
+  <section class="card stack income-only">
+    {{template "personpicker" $d.Picker}}
+    {{with .Errors.person_id}}<span class="error">{{.}}</span>{{end}}
+  </section>
+
+  <section class="card stack expense-only">
+    <div class="grid-2">
+      <label class="field"><span class="label">Category</span>
+        <select name="category_id">
+          <option value="">Choose…</option>
+          {{range $d.Categories}}<option value="{{.ID}}"{{if eq (printf "%d" .ID) $.Form.category_id}} selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+        {{with .Errors.category_id}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Paid to</span>
+        <input name="payee" value="{{.Form.payee}}" maxlength="120" placeholder="For example: Exotics Vet Clinic, Rodent Pro">
+        {{with .Errors.payee}}<span class="error">{{.}}</span>{{end}}</label>
+    </div>
+  </section>
+
+  <section class="card stack">
+    <label class="field"><span class="label">For an animal</span>
+      <span class="hint">Optional. Link vet bills and adoption fees to the animal.</span>
+      <select name="animal_id">
+        <option value="">None</option>
+        {{range $d.Animals}}<option value="{{.ID}}"{{if eq (printf "%d" .ID) $.Form.animal_id}} selected{{end}}>{{.DisplayName}} · {{.SpeciesName}}</option>{{end}}
+      </select>
+      {{with .Errors.animal_id}}<span class="error">{{.}}</span>{{end}}</label>
+    <label class="field"><span class="label">Note</span>
+      <textarea name="note" rows="2" maxlength="2000">{{.Form.note}}</textarea>
+      {{with .Errors.note}}<span class="error">{{.}}</span>{{end}}</label>
+  </section>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">{{if $d.IsNew}}Record it{{else}}Save{{end}}</button>
+    <a class="btn btn-quiet" href="{{if $d.IsNew}}/money{{else}}/money/{{$d.Entry.ID}}{{end}}">Cancel</a>
+  </div>
+</form>
+{{end}}

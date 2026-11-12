@@ -102,7 +102,14 @@ marked as attended.
 | `calendar_series` | weekdays (bitmask), until_date, created_by |
 | `assignments` | item_id, person_id, attended (null/0/1) |
 
-## Money (M8)
+## Money (M8) ✅ (`0007_money.sql`)
+
+As built: categories are for expenses only (income is classified by `kind`), so there is no `direction` column.
+`ledger` gained `payee` (free text: who an expense was paid to, so stores and clinics don't become people),
+`reference` (check/receipt number), and `method = 'other'`. In-kind gifts store an estimated value in
+`amount_cents` and a description; the thank-you letter describes the items and never states a value. The
+outcome flow writes an `adoption_fee` entry in the same transaction; the migration backfilled entries for fees
+recorded before M8. Letter settings (tax ID, address, signer, wording with `{tokens}`) are rows in `settings`.
 
 | Table | Key columns |
 |---|---|

@@ -79,6 +79,24 @@
 </section>
 {{end}}
 
+{{if $d.Money}}
+<section class="card" id="giving">
+  <h2>Money</h2>
+  {{if $d.Giving.Count}}
+  <dl class="facts">
+    <div><dt>Given in {{$d.GivingYear}}</dt><dd><strong>{{cents $d.Giving.YearCents $.Org.Currency}}</strong></dd></div>
+    <div><dt>All time</dt><dd><strong>{{cents $d.Giving.AllCents $.Org.Currency}}</strong> <span class="muted small">from {{$d.Giving.Count}} gift{{if ne $d.Giving.Count 1}}s{{end}}</span></dd></div>
+  </dl>
+  {{end}}
+  <ul class="rows">{{range $d.Money}}
+    <li class="row money-row"><a class="row-link" href="/money/{{.ID}}"><span class="row-main"><span><strong>{{ledgerKind .Kind}}</strong>
+      <small class="block muted">{{day .Date}} · {{methodLabel .Method}}{{with .AnimalName}} · {{.}}{{end}}{{if and (eq .Kind "donation") (not .AcknowledgedAt)}} · no thank-you letter yet{{end}}</small></span></span>
+      <strong class="num amt-in">{{cents .AmountCents $.Org.Currency}}</strong></a></li>
+  {{end}}</ul>
+  <p class="small"><a href="/money/new?kind=donation&amp;person={{$p.ID}}">Record a donation from {{$p.FirstName}}</a></p>
+</section>
+{{end}}
+
 {{with $d.Shifts}}{{if .Any}}
 <section class="card" id="shifts">
   <h2>Shifts and hours</h2>

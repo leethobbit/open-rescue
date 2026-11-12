@@ -1,0 +1,14 @@
+{{define "print"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{template "head" .}}
+</head>
+<body class="print-body">
+  <main class="print-main" id="main">
+    {{if .Flash}}<div class="flash no-print" role="status">{{.Flash}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+</body>
+</html>{{end}}

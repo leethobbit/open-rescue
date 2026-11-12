@@ -33,6 +33,17 @@
     if (form && !window.confirm(form.getAttribute("data-confirm"))) e.preventDefault();
   });
 
+  // <button data-confirm="Question?">: ask before this one button submits.
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-confirm]");
+    if (btn && !window.confirm(btn.getAttribute("data-confirm"))) e.preventDefault();
+  });
+
+  // <button data-print>: open the print dialog (thank-you letters).
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-print]")) window.print();
+  });
+
   // <input data-filter="list-id">: hide [data-filter-item] elements inside #list-id
   // whose text doesn't match; hide [data-filter-group] wrappers left empty.
   document.addEventListener("input", function (e) {

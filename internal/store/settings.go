@@ -15,16 +15,39 @@ const (
 	// KeyWeightUnits is separate from Units: reptile keepers weigh in grams
 	// even in the US. "metric" (g/kg) or "us" (lb/oz).
 	KeyWeightUnits = "weight_units"
+	// Thank-you letter settings (M8).
+	KeyTaxID          = "tax_id"
+	KeyOrgAddress     = "org_address"
+	KeyLetterSigner   = "letter_signer"
+	KeyLetterTemplate = "letter_template"
 )
+
+// DefaultLetterTemplate is the donation thank-you letter until an admin edits it.
+// U.S. donors need a written acknowledgment for gifts of $250 or more, stating
+// the amount (or describing non-cash items) and whether anything was given in return.
+const DefaultLetterTemplate = `Dear {donor},
+
+Thank you for your generous gift of {gift}, received on {date}. Your support helps {rescue} care for animals in need and find them safe, permanent homes.
+
+No goods or services were provided in exchange for this contribution. Please keep this letter for your tax records. Our tax ID (EIN) is {tax_id}.
+
+With gratitude,
+
+{signer}
+{rescue}`
 
 // Org is the typed view of the settings table.
 type Org struct {
-	Name        string
-	TimeZone    string
-	Units       string
-	Currency    string
-	WeightUnits string
-	SetupStep   string
+	Name           string
+	TimeZone       string
+	Units          string
+	Currency       string
+	WeightUnits    string
+	SetupStep      string
+	TaxID          string
+	Address        string // mailing address, several lines
+	LetterSigner   string // name and title under the letter
+	LetterTemplate string
 }
 
 func (o Org) SetupDone() bool { return o.SetupStep == "done" }
@@ -48,12 +71,19 @@ func (s *Store) Org(ctx context.Context) (Org, error) {
 		return Org{}, fmt.Errorf("reading settings: %w", err)
 	}
 	o := Org{
-		Name:        m[KeyOrgName],
-		TimeZone:    m[KeyTimeZone],
-		Units:       m[KeyUnits],
-		Currency:    m[KeyCurrency],
-		WeightUnits: m[KeyWeightUnits],
-		SetupStep:   m[KeySetupStep],
+		Name:           m[KeyOrgName],
+		TimeZone:       m[KeyTimeZone],
+		Units:          m[KeyUnits],
+		Currency:       m[KeyCurrency],
+		WeightUnits:    m[KeyWeightUnits],
+		SetupStep:      m[KeySetupStep],
+		TaxID:          m[KeyTaxID],
+		Address:        m[KeyOrgAddress],
+		LetterSigner:   m[KeyLetterSigner],
+		LetterTemplate: m[KeyLetterTemplate],
+	}
+	if o.LetterTemplate == "" {
+		o.LetterTemplate = DefaultLetterTemplate
 	}
 	if o.TimeZone == "" {
 		o.TimeZone = "UTC"

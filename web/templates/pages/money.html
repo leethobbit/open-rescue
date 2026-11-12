@@ -1,0 +1,79 @@
+{{define "content"}}
+{{$d := .Data}}{{$cur := .Org.Currency}}
+<header class="page-head">
+  <h1>Money</h1>
+  <div class="actions">
+    <a class="btn btn-primary" href="/money/new?kind=donation">Record a donation</a>
+    <a class="btn" href="/money/new?kind=expense">Record an expense</a>
+  </div>
+</header>
+
+<div class="money-totals">
+  <section class="card">
+    <h2 class="subhead">{{$d.MonthLabel}}</h2>
+    <dl class="totals">
+      <div><dt>In</dt><dd class="amt-in">{{cents $d.ThisMonth.In $cur}}</dd></div>
+      <div><dt>Out</dt><dd class="amt-out">{{cents $d.ThisMonth.Out $cur}}</dd></div>
+      <div><dt>Net</dt><dd>{{cents $d.ThisMonth.Net $cur}}</dd></div>
+    </dl>
+  </section>
+  <section class="card">
+    <h2 class="subhead">{{$d.YearNum}}{{if $d.IsCurrent}} so far{{end}}</h2>
+    <dl class="totals">
+      <div><dt>In</dt><dd class="amt-in">{{cents $d.Year.In $cur}}</dd></div>
+      <div><dt>Out</dt><dd class="amt-out">{{cents $d.Year.Out $cur}}</dd></div>
+      <div><dt>Net</dt><dd>{{cents $d.Year.Net $cur}}</dd></div>
+    </dl>
+    {{if $d.Year.InKind}}<p class="muted small">Money in includes {{cents $d.Year.InKind $cur}} of donated items at estimated value.</p>{{end}}
+  </section>
+</div>
+
+{{if $d.LettersDue}}
+<section class="card card-attention" id="letters">
+  <h2>Thank-you letters to send <span class="count">{{len $d.LettersDue}}</span></h2>
+  <p class="muted small">Donors giving {{cents $d.Threshold $cur}} or more need a written thank-you for their taxes. Print the letter, send it, then mark it sent.</p>
+  <ul class="rows">
+    {{range $d.LettersDue}}
+    <li class="row">
+      <a class="row-link" href="/money/{{.ID}}"><span class="row-main"><span><strong>{{if .Who}}{{.Who}}{{else}}Anonymous{{end}}</strong>
+        <small class="block muted">{{day .Date}} · {{if eq .Method "in_kind"}}items{{else}}{{cents .AmountCents $cur}}{{end}}</small></span></span></a>
+      <a class="btn btn-small" href="/money/{{.ID}}/letter">Letter</a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+<div class="cal-head">
+  <a class="btn btn-small" href="{{$d.PrevURL}}" aria-label="Previous month">←</a>
+  <h2>{{$d.MonthLabel}}</h2>
+  <a class="btn btn-small" href="{{$d.NextURL}}" aria-label="Next month">→</a>
+  {{if not $d.IsCurrent}}<a class="btn btn-small btn-quiet" href="/money">This month</a>{{end}}
+</div>
+<nav class="subnav" aria-label="Which entries">
+  {{range $d.Dirs}}<a href="/money?month={{$d.Month}}{{with .Value}}&amp;dir={{.}}{{end}}"{{if eq .Value $d.Dir}} class="is-active" aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+</nav>
+
+<section class="card">
+  {{if $d.Entries}}
+  <ul class="rows">
+    {{range $d.Entries}}
+    <li class="row money-row">
+      <a class="row-link" href="/money/{{.ID}}">
+        <span class="row-main"><span>
+          <strong>{{if .Income}}{{ledgerKind .Kind}}{{else}}{{with .CategoryName}}{{.}}{{else}}Expense{{end}}{{end}}</strong>{{with .Who}} <span class="muted">· {{.}}</span>{{end}}
+          <small class="block muted">{{day .Date}} · {{methodLabel .Method}}{{with .AnimalName}} · {{.}}{{end}}{{with .InKind}} · {{.}}{{end}}</small>
+        </span></span>
+        <strong class="num {{if .Income}}amt-in{{else}}amt-out{{end}}">{{if .Income}}+{{else}}−{{end}}{{cents .AmountCents $cur}}</strong>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <div class="empty-inline">
+    <p class="muted">Nothing recorded for {{$d.MonthLabel}}{{if $d.Dir}} here{{end}}.</p>
+    <p class="muted small">Record donations, adoption fees, grants and expenses as they happen. Adoption fees are added automatically when you record an adoption.</p>
+  </div>
+  {{end}}
+</section>
+{{end}}

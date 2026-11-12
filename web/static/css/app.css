@@ -476,3 +476,41 @@ details.card > summary { cursor: pointer; }
 .hours-row { flex-wrap: nowrap; }
 .hours-row .row-link { flex: 1 1 0; min-width: 0; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- M8: money ---------- */
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
+.icon-btn:hover, .icon-btn.is-active { background: var(--primary-soft); color: var(--primary); }
+.money-totals { display: grid; gap: 0 16px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .money-totals { grid-template-columns: 1fr 1fr; } }
+.totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.totals dt { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.totals dd { margin: 0; font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.amt-in { color: var(--primary); }
+.amt-out { color: var(--danger); }
+.money-row .row-link { display: flex; align-items: center; gap: 12px; flex: 1 1 100%; min-width: 0; }
+.money-row .row-main { flex: 1 1 0; }
+.money-big { font-size: 1.5rem; font-weight: 800; }
+/* Show income-only or expense-only parts of the money form for the chosen kind. */
+.money-form:has(input[name=kind][value=expense]:checked) .income-only { display: none; }
+.money-form:not(:has(input[name=kind][value=expense]:checked)) .expense-only { display: none; }
+.money-form:not(:has(select[name=method] option[value=in_kind]:checked)) .in-kind-only { display: none; }
+/* Thank-you letter. */
+.print-body { background: var(--surface-2); }
+.print-main { max-width: 760px; margin: 0 auto; padding: 16px; }
+.letter-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.letter { background: #fff; color: #111; padding: 56px 64px; border-radius: var(--radius-sm); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; line-height: 1.55; }
+.letter p { margin: 0 0 1em; }
+.letter-head { display: flex; flex-direction: column; margin-bottom: 32px; }
+.letter-org { font-size: 1.3rem; }
+.letter-date { margin-bottom: 24px !important; }
+.letter-to { display: flex; flex-direction: column; font-style: normal; margin-bottom: 24px; }
+@media (max-width: 640px) { .letter { padding: 28px 22px; } }
+@media print {
+  .no-print { display: none !important; }
+  .print-body { background: #fff; }
+  .print-main { max-width: none; padding: 0; }
+  .letter { box-shadow: none; padding: 0; border-radius: 0; }
+  @page { margin: 2.2cm; }
+}

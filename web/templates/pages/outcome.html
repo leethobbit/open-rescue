@@ -26,6 +26,8 @@
       <label class="field"><span class="label">Adoption fee</span><span class="hint">Adoptions only. Prefilled from the animal's fee or the suggested fee.</span>
         <input name="fee" value="{{.Form.fee}}" inputmode="decimal" placeholder="0.00">
         {{with .Errors.fee}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Fee paid by</span><span class="hint">The fee is added to Money automatically.</span>
+        <select name="method">{{range $d.Methods}}<option value="{{.Value}}"{{if eq .Value $.Form.method}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
     </div>
   </section>
 

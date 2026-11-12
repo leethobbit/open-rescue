@@ -77,6 +77,7 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | Change a CHECK constraint | SQLite can't ALTER it: create `x_new`, copy rows, drop, rename, recreate indexes (see `0004_medical.sql`). If other tables reference it, start the migration with `-- migrate: foreign_keys=off` (see `0005_people.sql`) |
 | Pick or add a person in a form | `{{template "personpicker" (picker "field" ...)}}` + `readPersonChoice` then `resolvePerson` inside the tx |
 | "This one or this and later" (calendar) | `laterInSeries()` returns the item plus later items in its series; apply the change to each inside one tx |
+| Show part of a form for one choice | CSS `:has()` on the form (see `.money-form` in `app.css`); the server still ignores fields that don't apply |
 | Calendar dates and times | `internal/calendar` (local dates walked in UTC, `At(date, "HH:MM", loc)`); store UTC via `store.FormatTime` |
 | Forms that act from several pages | Hidden `return` field (`today`, `medical`) mapped by `returnTo()`; never redirect to a raw form value |
 

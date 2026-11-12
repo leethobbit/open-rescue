@@ -19,6 +19,9 @@ var outcomeOptions = []Option{
 // outcomes that require a person, and the tag that person gets.
 var outcomeNeedsPerson = map[string]string{"adopted": "adopter", "returned_to_owner": "surrenderer"}
 
+// feeMethods are the ways an adoption fee can be paid (not in-kind).
+var feeMethods = []Option{{"cash", "Cash"}, {"check", "Check"}, {"card", "Card"}, {"online", "Online"}, {"other", "Other"}}
+
 type outcomePageData struct {
 	Animal       store.Animal
 	Options      []Option
@@ -26,6 +29,7 @@ type outcomePageData struct {
 	SuggestedFee string
 	Warnings     []string
 	Today        string
+	Methods      []Option
 }
 
 func (a *App) outcomeForm(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +52,7 @@ func (a *App) outcomePage(w http.ResponseWriter, r *http.Request, status int, an
 		http.Redirect(w, r, fmt.Sprintf("/animals/%d", an.ID), http.StatusSeeOther)
 		return
 	}
-	d := outcomePageData{Animal: an, Options: outcomeOptions, Warnings: warnings, Today: todayIn(a.now(), org),
+	d := outcomePageData{Animal: an, Options: outcomeOptions, Methods: feeMethods, Warnings: warnings, Today: todayIn(a.now(), org),
 		Picker: personPickerData{Field: "person_id", Label: "Who is taking the animal?",
 			Hint: "Needed for adoptions and returns to an owner. For transfers, pick the partner organization.", AllowNew: true}}
 	// Prefill the fee from the animal, else the suggested fee.
@@ -62,7 +66,7 @@ func (a *App) outcomePage(w http.ResponseWriter, r *http.Request, status int, an
 		}
 	}
 	if form == nil {
-		form = map[string]string{"outcome": "adopted", "date": d.Today, "fee": units.MoneyInput(fee)}
+		form = map[string]string{"outcome": "adopted", "date": d.Today, "fee": units.MoneyInput(fee), "method": "cash"}
 	}
 	if id := atoi64(form["person_id"]); id > 0 {
 		if p, err := a.store.PersonByID(ctx, id); err == nil {
@@ -90,7 +94,7 @@ func (a *App) outcomeSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = r.ParseForm()
 	form := map[string]string{}
-	for _, k := range []string{"outcome", "date", "fee", "notes", "person_id"} {
+	for _, k := range []string{"outcome", "date", "fee", "method", "notes", "person_id"} {
 		form[k] = strings.TrimSpace(r.PostFormValue(k))
 	}
 	errs := map[string]string{}
@@ -118,6 +122,9 @@ func (a *App) outcomeSubmit(w http.ResponseWriter, r *http.Request) {
 	if outcome == "adopted" {
 		if fee, err = units.ParseMoney(form["fee"]); err != nil {
 			errs["fee"] = "Fee: " + err.Error() + "."
+		}
+		if form["method"] == "" || form["method"] == "in_kind" || methodLabels[form["method"]] == "" {
+			form["method"] = "other"
 		}
 	}
 	if len([]rune(form["notes"])) > 2000 {
@@ -176,6 +183,18 @@ func (a *App) outcomeSubmit(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := a.store.RecordOutcome(ctx, tx, an.ID, outcome, date, pid, fee, form["notes"], now); err != nil {
 			return err
+		}
+		if fee != nil && *fee > 0 { // the fee goes in the money ledger too
+			e := store.LedgerEntry{Date: date, Kind: "adoption_fee", AmountCents: *fee, Method: form["method"],
+				PersonID: pid, AnimalID: an.ID, Note: "Recorded with the adoption"}
+			lid, err := a.store.CreateLedger(ctx, tx, e, u.ID, now)
+			if err != nil {
+				return err
+			}
+			if err := a.store.Audit(ctx, tx, now, u.ID, store.ActionCreate, "money", lid, "Adoption fee "+
+				units.FormatMoney(*fee, org.Currency)+" · "+an.DisplayName()); err != nil {
+				return err
+			}
 		}
 		summary := labelOr(statusLabels, outcome) + " on " + date
 		if personName != "" {

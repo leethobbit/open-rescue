@@ -228,6 +228,21 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /calendar/{id}/attendance", a.require(store.RoleStaff, a.calendarAttendance))
 	mux.Handle("POST /calendar/{id}/attendance/all", a.require(store.RoleStaff, a.calendarAttendanceAll))
 
+	// M8: money.
+	mux.Handle("GET /money", a.require(store.RoleStaff, a.moneyPage))
+	mux.Handle("GET /money/new", a.require(store.RoleStaff, a.moneyNewForm))
+	mux.Handle("POST /money/new", a.require(store.RoleStaff, a.moneyNewSubmit))
+	mux.Handle("GET /money/{id}", a.require(store.RoleStaff, a.moneyEntryPage))
+	mux.Handle("GET /money/{id}/edit", a.require(store.RoleStaff, a.moneyEditForm))
+	mux.Handle("POST /money/{id}/edit", a.require(store.RoleStaff, a.moneyEditSubmit))
+	mux.Handle("POST /money/{id}/delete", a.require(store.RoleStaff, a.moneyDelete))
+	mux.Handle("GET /money/{id}/letter", a.require(store.RoleStaff, a.moneyLetter))
+	mux.Handle("POST /money/{id}/acknowledge", a.require(store.RoleStaff, a.moneyAcknowledge))
+	mux.Handle("GET /settings/money", a.require(store.RoleAdmin, a.moneySettings))
+	mux.Handle("POST /settings/money", a.require(store.RoleAdmin, a.moneySettingsSubmit))
+	mux.Handle("POST /settings/categories", a.require(store.RoleAdmin, a.categoryCreate))
+	mux.Handle("POST /settings/categories/{id}", a.require(store.RoleAdmin, a.categoryUpdate))
+
 	mux.HandleFunc("/", a.notFound)
 
 	var h http.Handler = mux

@@ -21,6 +21,7 @@
         {{end}}
       </nav>
       <div class="sidebar-foot">
+        {{if isAdmin .User}}<a href="/settings" class="nav-item{{if eq .Active "settings"}} is-active{{end}}"{{if eq .Active "settings"}} aria-current="page"{{end}}>{{template "icon" "gear"}}<span>Settings</span></a>{{end}}
         <a class="me" href="/account">
           <span class="avatar" aria-hidden="true">{{initials .User.DisplayName}}</span>
           <span class="me-text"><strong>{{.User.DisplayName}}</strong><small>{{roleLabel .User.Role}}</small></span>
@@ -36,7 +37,10 @@
           <span class="brand-mark">{{template "icon" "paw"}}</span>
           <span class="brand-name">{{.Org.Name}}</span>
         </a>
-        <a class="avatar" href="/account" aria-label="Your account">{{initials .User.DisplayName}}</a>
+        <span class="topbar-actions">
+          {{if isAdmin .User}}<a class="icon-btn{{if eq .Active "settings"}} is-active{{end}}" href="/settings" aria-label="Settings">{{template "icon" "gear"}}</a>{{end}}
+          <a class="avatar" href="/account" aria-label="Your account">{{initials .User.DisplayName}}</a>
+        </span>
       </header>
       <main class="main" id="main">
         {{if and .Flash (not .FlashInline)}}<div class="flash" role="status">{{.Flash}}</div>{{end}}

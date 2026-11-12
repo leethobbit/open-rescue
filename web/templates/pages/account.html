@@ -2,7 +2,7 @@
 <header class="page-head"><h1>Your account</h1></header>
 <section class="card">
   <form method="post" action="/account" class="stack">
-    <p class="muted">Signed in as <strong>{{.User.Email}}</strong> · {{roleLabel .User.Role}}</p>
+    <p class="muted">Signed in as <strong>{{.User.Email}}</strong> · {{roleLabel .User.Role}}{{if isAdmin .User}} · <a href="/settings">Rescue settings</a>{{end}}</p>
     <label class="field">
       <span class="label">Your name</span>
       <input name="display_name" value="{{.Form.display_name}}" autocomplete="name" required>
