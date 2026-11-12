@@ -146,3 +146,5 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
     the BOM as `"\xef\xbb\xbf"` in Go source.
 16. **Today tests failed only before local noon**: Today lists doses due until local midnight, so a dose 12 h out is
     still listed in the morning. Assert on the specific item's ID, not on a name that later items share.
+17. **Animal list showed other animals' photos**: `/files/{id}` was cached `immutable`, but IDs get reused (each
+    demo start, a deleted last row, a restored backup). Files are served `no-cache` + ETag; never cache them by URL.

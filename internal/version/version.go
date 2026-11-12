@@ -9,7 +9,7 @@ import (
 
 // Number is the release version. Bump it when a milestone or release lands
 // (see "Releasing a version" in CLAUDE.md).
-const Number = "1.0.1"
+const Number = "1.0.2"
 
 // Commit can be overridden at link time:
 //

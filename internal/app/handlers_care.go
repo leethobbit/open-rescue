@@ -1,7 +1,9 @@
 package app
 
 import (
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -334,8 +336,8 @@ func (a *App) photoDelete(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, fmt.Sprintf("/animals/%d#photos", an.ID), http.StatusSeeOther)
 }
 
-// serveFile streams a stored file to logged-in users. Names are random and
-// immutable, so browsers may cache them indefinitely (privately).
+// serveFile streams a stored file to logged-in users, with an ETag so
+// browsers revalidate instead of trusting a cached copy by URL.
 func (a *App) serveFile(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
@@ -373,6 +375,12 @@ func (a *App) serveFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", f.Mime)
-	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	// A file ID isn't a lasting identity for its content: SQLite reuses the
+	// highest ID after a delete, a restored backup brings old IDs back, and
+	// every demo start puts new photos under the same IDs. So browsers keep a
+	// copy but check it each time; an unchanged file costs a 304.
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%d|%d", rel, f.CreatedAt, st.Size(), st.ModTime().UnixNano())))
+	w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:12])+`"`)
+	w.Header().Set("Cache-Control", "private, no-cache")
 	http.ServeContent(w, r, "", st.ModTime(), fh)
 }

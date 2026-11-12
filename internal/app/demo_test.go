@@ -57,7 +57,28 @@ func TestDemoModeSignInByRole(t *testing.T) {
 	if m == nil {
 		t.Fatal("demo animals should have photos on the Animals list")
 	}
-	expect(t, h.get(c, m[1]+"?size=thumb"), http.StatusOK, "")
+	// Photos revalidate by ETag rather than being cached by URL: file IDs get
+	// reused (every demo start, a deleted last photo, a restored backup).
+	res, err := c.Get(h.srv.URL + m[1] + "?size=thumb")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	etag, cc := res.Header.Get("ETag"), res.Header.Get("Cache-Control")
+	if res.StatusCode != http.StatusOK || etag == "" || strings.Contains(cc, "immutable") || !strings.Contains(cc, "no-cache") {
+		t.Fatalf("thumb: status %d, ETag %q, Cache-Control %q", res.StatusCode, etag, cc)
+	}
+	req, _ := http.NewRequest(http.MethodGet, h.srv.URL+m[1]+"?size=thumb", nil)
+	req.Header.Set("If-None-Match", etag)
+	if res, err = c.Do(req); err != nil || res.StatusCode != http.StatusNotModified {
+		t.Fatalf("revalidating an unchanged photo should give 304, got %v %v", res.StatusCode, err)
+	}
+	res.Body.Close()
+	res2, _ := c.Get(h.srv.URL + m[1])
+	res2.Body.Close()
+	if res2.Header.Get("ETag") == etag {
+		t.Error("the full-size photo and its thumbnail need different ETags")
+	}
 	credits := h.get(h.client(), "/demo/photo-credits")
 	expect(t, credits, http.StatusOK, "")
 	if !strings.Contains(credits.body, "commons.wikimedia.org") || !strings.Contains(login, "/demo/photo-credits") {
@@ -77,9 +98,9 @@ func TestDemoModeSignInByRole(t *testing.T) {
 	fw, _ := mw.CreateFormFile("photo", "snake.jpg")
 	fw.Write([]byte("not really a jpeg"))
 	mw.Close()
-	req, _ := http.NewRequest(http.MethodPost, h.srv.URL+"/animals/1/photos", &buf)
+	req, _ = http.NewRequest(http.MethodPost, h.srv.URL+"/animals/1/photos", &buf)
 	req.Header.Set("Content-Type", mw.FormDataContentType())
-	res, err := c.Do(req)
+	res, err = c.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
