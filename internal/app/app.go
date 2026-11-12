@@ -243,6 +243,11 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /settings/categories", a.require(store.RoleAdmin, a.categoryCreate))
 	mux.Handle("POST /settings/categories/{id}", a.require(store.RoleAdmin, a.categoryUpdate))
 
+	// M9: reports.
+	mux.Handle("GET /reports", a.require(store.RoleAdmin, a.reportsHome))
+	mux.Handle("GET /reports/{page}", a.require(store.RoleAdmin, a.reportsPage))
+	mux.Handle("GET /reports/{page}/csv/{section}", a.require(store.RoleAdmin, a.reportCSV))
+
 	mux.HandleFunc("/", a.notFound)
 
 	var h http.Handler = mux

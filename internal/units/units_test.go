@@ -60,3 +60,12 @@ func TestMoney(t *testing.T) {
 		t.Error("MoneyInput")
 	}
 }
+
+func TestFormatMoneyWhole(t *testing.T) {
+	cases := map[int64]string{0: "$0", 49: "$0", 50: "$1", 123450: "$1,235", 100000000: "$1,000,000", -250000: "-$2,500"}
+	for in, want := range cases {
+		if got := FormatMoneyWhole(in, "USD"); got != want {
+			t.Errorf("FormatMoneyWhole(%d) = %q, want %q", in, got, want)
+		}
+	}
+}

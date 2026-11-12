@@ -210,5 +210,5 @@ slice.** Put it in front of a real rescue before building M5–M9.
 | M6 ✅ | People: tags, do-not-adopt, onboarding checklists + attachments, fosters, Outcome/adoption flow | Volunteer onboarded with a waiver photo; an animal adopted with its fee recorded |
 | M7 ✅ | Calendar: items, weekly series, assignments, attended → hours | A recurring Saturday shift with 3 volunteers; hours appear |
 | M8 ✅ | Money: ledger, categories, in-kind, acknowledgment letter | Donation recorded and a letter printed |
-| M9 | Reports + CSV | All §4.7 reports render against demo data |
+| M9 ✅ | Reports + CSV | All §4.7 reports render against demo data |
 | M10 | Onboarding polish, demo mode, printables, backups, data export, README/user guide | v1.0.0 tag |

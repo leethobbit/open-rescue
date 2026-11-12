@@ -47,6 +47,7 @@ Then open http://localhost:8080. Data lives in the `openrescue-data` volume. To 
 | `-secure-cookies` | `OPENRESCUE_SECURE_COOKIES` | off |
 | `-backup-dir` | `OPENRESCUE_BACKUP_DIR` | `<data>/backups` (daily, last 14 kept; may be a OneDrive/Google Drive folder) |
 | `-open` | `OPENRESCUE_OPEN` | on for Windows, off elsewhere (open the browser at start) |
+| `-seed-demo` | | off. Fills an **empty** rescue with two years of made-up animals, money and shifts, for trying things out. Refuses if any animals or money exist |
 
 Never put the `data` folder itself in a synced folder (OneDrive, Google Drive, Dropbox): sync tools copy the
 live database mid-write and corrupt it. Only the backup folder belongs there.

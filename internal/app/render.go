@@ -57,6 +57,7 @@ var pageLayouts = map[string]string{
 	"money_entry":     "app",
 	"money_letter":    "print",
 	"money_settings":  "app",
+	"reports":         "app",
 }
 
 // Page is the data every template receives.
@@ -98,6 +99,7 @@ type locRowData struct {
 // NavItem is one entry in the sidebar / bottom bar.
 type NavItem struct {
 	Key, Label, Href, Icon string
+	SidebarOnly            bool // not in the phone tab bar (it fits six); reached from the top bar there
 }
 
 type navEntry struct {
@@ -108,12 +110,13 @@ type navEntry struct {
 // navEntries lists shipped sections only; add rows as milestones land so
 // nobody ever sees a menu item that leads nowhere.
 var navEntries = []navEntry{
-	{NavItem{"today", "Today", "/", "home"}, store.RoleVolunteer},
-	{NavItem{"animals", "Animals", "/animals", "paw"}, store.RoleVolunteer},
-	{NavItem{"calendar", "Calendar", "/calendar", "calendar"}, store.RoleVolunteer},
-	{NavItem{"medical", "Medical", "/medical", "cross"}, store.RoleStaff},
-	{NavItem{"people", "People", "/people", "people"}, store.RoleStaff},
-	{NavItem{"money", "Money", "/money", "money"}, store.RoleStaff},
+	{NavItem{"today", "Today", "/", "home", false}, store.RoleVolunteer},
+	{NavItem{"animals", "Animals", "/animals", "paw", false}, store.RoleVolunteer},
+	{NavItem{"calendar", "Calendar", "/calendar", "calendar", false}, store.RoleVolunteer},
+	{NavItem{"medical", "Medical", "/medical", "cross", false}, store.RoleStaff},
+	{NavItem{"people", "People", "/people", "people", false}, store.RoleStaff},
+	{NavItem{"money", "Money", "/money", "money", false}, store.RoleStaff},
+	{NavItem{"reports", "Reports", "/reports", "chart", true}, store.RoleAdmin},
 }
 
 // Settings isn't a tab (the phone tab bar fits six): admins reach it from the

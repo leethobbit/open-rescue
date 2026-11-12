@@ -79,6 +79,9 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | "This one or this and later" (calendar) | `laterInSeries()` returns the item plus later items in its series; apply the change to each inside one tx |
 | Show part of a form for one choice | CSS `:has()` on the form (see `.money-form` in `app.css`); the server still ignores fields that don't apply |
 | Calendar dates and times | `internal/calendar` (local dates walked in UTC, `At(date, "HH:MM", loc)`); store UTC via `store.FormatTime` |
+| A chart | `internal/chart` (`Bars`, `Line`, `HBars`); colour by entity via a fixed slot map, never by rank; pair every chart with a `report.Table` |
+| Report numbers | Flat rows from `store/reports.go`, aggregated by pure functions in `internal/report` (tested there) |
+| Try the app with data | `go run ./cmd/openrescue -data ./demodata -seed-demo` on an empty data folder |
 | Forms that act from several pages | Hidden `return` field (`today`, `medical`) mapped by `returnTo()`; never redirect to a raw form value |
 
 ## Releasing a version (in order)
@@ -130,3 +133,8 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
     directive. `TestPeopleMigrationKeepsPhotosAndLinksUsers` guards it.
 12. **Calendar items with no animal showed "A-00000"**: in a LEFT JOIN miss, `printf('A-%05d', NULL)` gives zeros,
     not NULL, so `COALESCE` never fired. Test `a.id IS NULL` first (see `itemCols` in `store/calendar.go`).
+13. **Reads inside a write transaction saw nothing**: store read helpers use `s.DB`, a different connection, so
+    rows the transaction just wrote are invisible (`internal/demo` linked no vet bills to animals). Inside `InTx`,
+    keep IDs you created, or query through `tx`.
+14. **One SVG can't fit phone and desktop**: scaled to 360 px, a 720-unit chart's text is ~6 px. `internal/chart`
+    renders a wide and a narrow canvas and CSS shows one; ranked bars are HTML rows. Don't add a `min-width` scroll.

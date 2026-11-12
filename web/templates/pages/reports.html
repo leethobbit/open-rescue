@@ -1,0 +1,53 @@
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head"><h1>Reports</h1></header>
+<nav class="subnav" aria-label="Reports">
+  {{range $d.Pages}}<a href="/reports/{{.Value}}?{{$d.Query}}"{{if eq .Value $d.Page}} class="is-active" aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+</nav>
+
+<form method="get" action="/reports/{{$d.Page}}" class="filters report-range">
+  <div class="choice-row presets">
+    {{range $d.Presets}}<a class="btn btn-small{{if eq .Value $d.Preset}} is-on{{else}} btn-quiet{{end}}" href="/reports/{{$d.Page}}?range={{.Value}}"{{if eq .Value $d.Preset}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}
+  </div>
+  <label class="field"><span class="label">From</span><input type="date" name="from" value="{{$d.Range.From}}"></label>
+  <label class="field"><span class="label">To</span><input type="date" name="to" value="{{$d.Range.To}}"></label>
+  <button class="btn" type="submit">Show</button>
+</form>
+
+{{range $d.Sections}}
+<section class="card report" id="{{.ID}}">
+  <div class="report-head">
+    <div>
+      <h2>{{.Title}}</h2>
+      {{with .Note}}<p class="muted small">{{.}}</p>{{end}}
+    </div>
+    <a class="btn btn-small" href="/reports/{{$d.Page}}/csv/{{.ID}}?{{$d.Query}}" download>Download CSV</a>
+  </div>
+  {{if .Stats}}
+  <dl class="report-stats">
+    {{range .Stats}}<div><dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{with .Note}}<dd class="muted small">{{.}}</dd>{{end}}</div>{{end}}
+  </dl>
+  {{end}}
+  {{if .Table.Rows}}
+    {{with .Chart}}<div class="chart-wrap">{{.}}</div>{{end}}
+    {{if .Legend}}
+    <ul class="legend">{{range .Legend}}<li><span class="swatch s{{.Slot}}{{if .Line}} is-line{{end}}" aria-hidden="true"></span>{{.Name}}</li>{{end}}</ul>
+    {{end}}
+    <details class="report-table">
+      <summary>Show the numbers</summary>
+      <div class="table-scroll">
+        {{$num := .Table.Numeric}}
+        <table class="data">
+          <thead><tr>{{range $i, $h := .Table.Headers}}<th scope="col"{{if index $num $i}} class="num"{{end}}>{{$h}}</th>{{end}}</tr></thead>
+          <tbody>
+            {{range .Table.Rows}}<tr>{{range $i, $c := .}}<td{{if index $num $i}} class="num"{{end}}>{{$c}}</td>{{end}}</tr>{{end}}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  {{else}}
+  <p class="muted">Nothing to show for these dates yet.</p>
+  {{end}}
+</section>
+{{end}}
+{{end}}

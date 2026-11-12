@@ -24,6 +24,7 @@ import (
 	"github.com/leethobbit/open-rescue/internal/auth"
 	"github.com/leethobbit/open-rescue/internal/backup"
 	"github.com/leethobbit/open-rescue/internal/db"
+	"github.com/leethobbit/open-rescue/internal/demo"
 	"github.com/leethobbit/open-rescue/internal/library"
 	"github.com/leethobbit/open-rescue/internal/store"
 	"github.com/leethobbit/open-rescue/internal/version"
@@ -68,6 +69,7 @@ func run() error {
 	openBrowser := flag.Bool("open", envBool("OPENRESCUE_OPEN", runtime.GOOS == "windows"), "open the browser on start (default on Windows) (env OPENRESCUE_OPEN)")
 	healthcheck := flag.Bool("healthcheck", false, "probe /healthz on -addr and exit 0 if healthy (for container health checks)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	seedDemo := flag.Bool("seed-demo", false, "fill an EMPTY rescue with two years of made-up demo data, then start (refuses if any animals or money exist)")
 	flag.Parse()
 
 	if *showVersion {
@@ -122,6 +124,12 @@ func run() error {
 		return fmt.Errorf("syncing species library: %w", err)
 	} else if changed {
 		log.Info("species library synced", "species", len(lib))
+	}
+	if *seedDemo {
+		if err := demo.Seed(ctx, st, time.Now(), uint64(time.Now().UnixNano())); err != nil {
+			return fmt.Errorf("demo data: %w", err)
+		}
+		log.Info("demo data loaded")
 	}
 
 	bk := &backup.Manager{DB: database, Dir: *backupDir, FilesDir: filepath.Join(*dataDir, "files"), Keep: 14,

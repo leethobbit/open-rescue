@@ -38,6 +38,7 @@
           <span class="brand-name">{{.Org.Name}}</span>
         </a>
         <span class="topbar-actions">
+          {{if isAdmin .User}}<a class="icon-btn{{if eq .Active "reports"}} is-active{{end}}" href="/reports" aria-label="Reports">{{template "icon" "chart"}}</a>{{end}}
           {{if isAdmin .User}}<a class="icon-btn{{if eq .Active "settings"}} is-active{{end}}" href="/settings" aria-label="Settings">{{template "icon" "gear"}}</a>{{end}}
           <a class="avatar" href="/account" aria-label="Your account">{{initials .User.DisplayName}}</a>
         </span>
@@ -50,11 +51,11 @@
     </div>
 
     <nav class="tabbar" aria-label="Main">
-      {{range .Nav}}
+      {{range .Nav}}{{if not .SidebarOnly}}
       <a href="{{.Href}}" class="tab{{if eq .Key $.Active}} is-active{{end}}"{{if eq .Key $.Active}} aria-current="page"{{end}}>
         {{template "icon" .Icon}}<span>{{.Label}}</span>
       </a>
-      {{end}}
+      {{end}}{{end}}
     </nav>
   </div>
 </body>

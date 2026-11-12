@@ -81,6 +81,28 @@ func FormatMoney(cents int64, currency string) string {
 	return fmt.Sprintf("%s%s%d.%02d", sign, sym, cents/100, cents%100)
 }
 
+// FormatMoneyWhole renders cents rounded to whole units with thousands
+// separators, for totals and chart axes: "$1,235".
+func FormatMoneyWhole(cents int64, currency string) string {
+	sym, ok := currencySymbols[currency]
+	if !ok {
+		sym = currency + " "
+	}
+	sign := ""
+	if cents < 0 {
+		sign, cents = "-", -cents
+	}
+	digits := strconv.FormatInt((cents+50)/100, 10)
+	var b strings.Builder
+	for i, d := range digits {
+		if i > 0 && (len(digits)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(d)
+	}
+	return sign + sym + b.String()
+}
+
 // ParseMoney reads "12", "12.5", "$12.50" or "1,200.00" into cents.
 // Blank input returns (nil, nil). Negative amounts are rejected.
 func ParseMoney(s string) (*int64, error) {
