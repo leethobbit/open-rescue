@@ -603,13 +603,21 @@ type animalMedical struct {
 	Freqs      []Option
 	CanStaff   bool
 	NowLocal   string
+	Upcoming   []itemView // calendar items for this animal (vet appointments)
+	BookURL    string
 }
 
 func (a *App) loadAnimalMedical(r *http.Request, animalID int64, canStaff bool, now time.Time, org store.Org) (animalMedical, error) {
 	ctx := r.Context()
 	m := animalMedical{Routes: routeOptions, Freqs: frequencyOptions, CanStaff: canStaff,
-		NowLocal: now.In(orgLocation(org)).Format("2006-01-02T15:04")}
-	var err error
+		NowLocal: now.In(orgLocation(org)).Format("2006-01-02T15:04"), BookURL: newItemURL("vet", "", animalID)}
+	upcoming, err := a.store.AnimalCalendar(ctx, animalID, midnightIn(now, orgLocation(org)))
+	if err != nil {
+		return m, err
+	}
+	for _, it := range upcoming {
+		m.Upcoming = append(m.Upcoming, viewItem(it, orgLocation(org), now))
+	}
 	if m.Exams, err = a.store.ExamsFor(ctx, animalID, 10); err != nil {
 		return m, err
 	}

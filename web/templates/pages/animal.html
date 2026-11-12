@@ -118,6 +118,12 @@
   {{$m := $d.Medical}}
   <h2>Medical</h2>
 
+  {{if $m.Upcoming}}
+  <h3 class="subhead">Coming up</h3>
+  <ul class="rows">{{range $m.Upcoming}}{{template "calrow" .}}{{end}}</ul>
+  {{end}}
+  {{if $m.CanStaff}}<p class="small"><a href="{{$m.BookURL}}">Add a vet appointment</a></p>{{end}}
+
   {{range $m.Treatments}}{{if .Active}}
   <div class="med-block">
     <p><strong>{{.Drug}}</strong> {{.Dose}} <span class="muted">· {{.RouteText}} · {{.Frequency}} · {{.Given}} of {{.DosesTotal}} given{{if .Skipped}}, {{.Skipped}} skipped{{end}}</span></p>

@@ -1,0 +1,81 @@
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head"><h1>{{.Title}}</h1></header>
+<form method="post" class="stack">
+  {{if .Errors}}<div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>{{end}}
+
+  <section class="card stack">
+    <fieldset class="field">
+      <legend class="label">What is it?</legend>
+      <div class="choice-row">
+        {{range $d.Kinds}}<label class="choice compact"><input type="radio" name="kind" value="{{.Value}}"{{if eq .Value $.Form.kind}} checked{{end}}> {{.Label}}</label>{{end}}
+      </div>
+    </fieldset>
+    <label class="field"><span class="label">Title</span>
+      <span class="hint">Optional. For example: Saturday morning cleaning, Adoption day at the pet store.</span>
+      <input name="title" value="{{.Form.title}}" maxlength="120">
+      {{with .Errors.title}}<span class="error">{{.}}</span>{{end}}</label>
+    <div class="grid-3">
+      <label class="field"><span class="label">Date</span>
+        <input type="date" name="date" value="{{.Form.date}}" required>
+        {{with .Errors.date}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Starts</span>
+        <input type="time" name="start" value="{{.Form.start}}" required>
+        {{with .Errors.start}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Ends</span>
+        <input type="time" name="end" value="{{.Form.end}}" required>
+        {{with .Errors.end}}<span class="error">{{.}}</span>{{end}}</label>
+    </div>
+    <div class="grid-2">
+      <label class="field"><span class="label">Where</span>
+        <input name="place" value="{{.Form.place}}" maxlength="120" placeholder="For example: Main room, or the vet's address">
+        {{with .Errors.place}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">People needed</span>
+        <span class="hint">For shifts. The calendar shows when it's short.</span>
+        <input name="needed" value="{{.Form.needed}}" inputmode="numeric" placeholder="0">
+        {{with .Errors.needed}}<span class="error">{{.}}</span>{{end}}</label>
+    </div>
+    <label class="field"><span class="label">Animal</span>
+      <span class="hint">For vet appointments. It shows on the animal's page.</span>
+      <select name="animal_id">
+        <option value="">None</option>
+        {{range $d.Animals}}<option value="{{.ID}}"{{if eq (printf "%d" .ID) $.Form.animal_id}} selected{{end}}>{{.DisplayName}} · {{.SpeciesName}}</option>{{end}}
+      </select>
+      {{with .Errors.animal_id}}<span class="error">{{.}}</span>{{end}}</label>
+    <label class="field"><span class="label">Notes</span>
+      <span class="hint">What to bring, tasks for the shift, what the vet should check.</span>
+      <textarea name="notes" rows="3" maxlength="2000">{{.Form.notes}}</textarea>
+      {{with .Errors.notes}}<span class="error">{{.}}</span>{{end}}</label>
+  </section>
+
+  {{if $d.IsNew}}
+  <section class="card stack">
+    <fieldset class="field">
+      <legend class="label">Repeat every week</legend>
+      <span class="hint">Tick the days it repeats on. Leave them all unticked for a one-off.</span>
+      <div class="choice-row">
+        {{range $d.Weekdays}}<label class="choice compact"><input type="checkbox" name="repeat_day" value="{{.Value}}"{{if index $d.Repeat .Value}} checked{{end}}> {{.Label}}</label>{{end}}
+      </div>
+    </fieldset>
+    <label class="field narrow"><span class="label">Until</span>
+      <span class="hint">The last date it repeats on, up to a year ahead.</span>
+      <input type="date" name="until" value="{{.Form.until}}">
+      {{with .Errors.until}}<span class="error">{{.}}</span>{{end}}</label>
+  </section>
+  {{else if $d.InSeries}}
+  <section class="card stack">
+    <fieldset class="field">
+      <legend class="label">This repeats every week</legend>
+      <label class="choice"><input type="radio" name="scope" value="one"{{if ne .Form.scope "later"}} checked{{end}}> Change just this one</label>
+      <label class="choice"><input type="radio" name="scope" value="later"{{if eq .Form.scope "later"}} checked{{end}}> Change this one and the {{$d.LaterLeft}} after it</label>
+      <span class="hint">Later dates keep their own date and take the new times, title, place, notes and number of people.</span>
+    </fieldset>
+  </section>
+  {{end}}
+
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">{{if $d.IsNew}}Add to the calendar{{else}}Save{{end}}</button>
+    <a class="btn btn-quiet" href="{{if $d.IsNew}}/calendar{{else}}/calendar/{{$d.Item.ID}}{{end}}">Cancel</a>
+  </div>
+</form>
+{{end}}

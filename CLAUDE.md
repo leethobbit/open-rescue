@@ -76,6 +76,8 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | Temperatures / money | Store °C and cents; parse and format only with `internal/units` |
 | Change a CHECK constraint | SQLite can't ALTER it: create `x_new`, copy rows, drop, rename, recreate indexes (see `0004_medical.sql`). If other tables reference it, start the migration with `-- migrate: foreign_keys=off` (see `0005_people.sql`) |
 | Pick or add a person in a form | `{{template "personpicker" (picker "field" ...)}}` + `readPersonChoice` then `resolvePerson` inside the tx |
+| "This one or this and later" (calendar) | `laterInSeries()` returns the item plus later items in its series; apply the change to each inside one tx |
+| Calendar dates and times | `internal/calendar` (local dates walked in UTC, `At(date, "HH:MM", loc)`); store UTC via `store.FormatTime` |
 | Forms that act from several pages | Hidden `return` field (`today`, `medical`) mapped by `returnTo()`; never redirect to a raw form value |
 
 ## Releasing a version (in order)
@@ -116,7 +118,8 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 7. **Uploaded photos lost their rotation.** Re-encoding drops EXIF, and phones store photos sideways plus an
    orientation flag. `internal/photo` reads the flag and rotates before encoding; keep the test with the EXIF fixture.
 8. **htmx care-log swaps showed no confirmation** because the flash rendered in the layout, outside `#care`. Pages
-   whose forms swap a panel set `FlashInline` and render `.Flash` inside that panel.
+   whose forms swap a panel set `FlashInline` and render `.Flash` inside that panel. Everything else relies on the
+   layout flash, which is sticky so redirects to `#anchor` still show it. (Today once rendered it twice.)
 9. **Restoring a backup next to a stale `openrescue.db-wal` can corrupt it**: SQLite replays the old journal.
    Restore instructions (Backups page, export README) say to delete `-wal`/`-shm` first. Keep that wording.
 10. **`http.NewResponseController(w).SetWriteDeadline` silently did nothing** through the logging middleware's
@@ -124,3 +127,5 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 11. **Rebuilding a referenced table with foreign keys on wipes the references**: DROP TABLE fires ON DELETE SET
     NULL on children (rebuilding `files` would clear every animal's main photo). Use the `foreign_keys=off`
     directive. `TestPeopleMigrationKeepsPhotosAndLinksUsers` guards it.
+12. **Calendar items with no animal showed "A-00000"**: in a LEFT JOIN miss, `printf('A-%05d', NULL)` gives zeros,
+    not NULL, so `COALESCE` never fired. Test `a.id IS NULL` first (see `itemCols` in `store/calendar.go`).

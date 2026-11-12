@@ -45,6 +45,23 @@
 </section>
 {{end}}
 
+{{if $d.MyShifts}}
+<section class="card card-mine" id="my-shifts">
+  <h2>Your shifts</h2>
+  <ul class="rows">
+    {{range $d.MyShifts}}
+    <li class="row cal-row kind-{{.Kind}}">
+      <a class="row-link" href="/calendar/{{.ID}}">
+        <span class="cal-time">{{.DateText}}<br><span class="muted">{{.When}}</span></span>
+        <span class="row-main"><span><strong>{{.Title}}</strong>{{with .Place}} <small class="muted">· {{.}}</small>{{end}}
+          {{if .Started}}<small class="block text-ok">Happening now</small>{{end}}</span></span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
 {{if $d.Doses}}
 <section class="card" id="meds">
   <h2>Medications <span class="count">{{len $d.Doses}}</span></h2>
@@ -76,7 +93,6 @@
 {{end}}
 
 <section class="card" id="feeding">
-  {{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
   <h2>Feeding {{if $d.FeedCount}}<span class="count">{{$d.FeedCount}}</span>{{end}}</h2>
   {{if $d.FeedAreas}}
     {{range $d.FeedAreas}}
@@ -117,6 +133,44 @@
   </p>
   {{end}}
 </section>
+
+{{if or $d.Schedule $d.ShortSoon $d.Awaiting}}
+<section class="card" id="schedule">
+  <h2>On the calendar</h2>
+  {{if $d.Schedule}}
+  <h3 class="subhead">Today</h3>
+  <ul class="rows">{{range $d.Schedule}}{{template "calrow" .}}{{end}}</ul>
+  {{end}}
+  {{if $d.ShortSoon}}
+  <h3 class="subhead">Shifts that still need people</h3>
+  <ul class="rows">
+    {{range $d.ShortSoon}}
+    <li class="row cal-row kind-{{.Kind}}"><a class="row-link" href="/calendar/{{.ID}}#people">
+      <span class="cal-time">{{.DateText}}</span>
+      <span class="row-main"><span><strong>{{.Title}}</strong> <small class="text-warn">needs {{.Short}} more</small>
+        <small class="block muted">{{.When}}</small></span></span></a></li>
+    {{end}}
+  </ul>
+  {{end}}
+  {{if $d.Awaiting}}
+  <h3 class="subhead">Who came?</h3>
+  <p class="muted small">Mark attendance so volunteer hours are counted.</p>
+  <ul class="rows">
+    {{range $d.Awaiting}}
+    <li class="row">
+      <a class="row-link" href="/calendar/{{.ID}}#people"><span class="row-main"><span><strong>{{.Title}}</strong>
+        <small class="block muted">{{.DateText}}, {{.When}} · {{.Unmarked}} not marked</small></span></span></a>
+      <form method="post" action="/calendar/{{.ID}}/attendance/all">
+        <input type="hidden" name="return" value="today">
+        <button class="btn quick quick-fed" type="submit">Everyone came</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  {{end}}
+  <p class="small"><a href="/calendar">Open the calendar</a></p>
+</section>
+{{end}}
 
 {{if $d.Holds}}
 <section class="card" id="holds">

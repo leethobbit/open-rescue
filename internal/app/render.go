@@ -48,6 +48,10 @@ var pageLayouts = map[string]string{
 	"outcome":         "app",
 	"checklists":      "app",
 	"people_pick":     "fragment",
+	"calendar":        "app",
+	"calendar_form":   "app",
+	"calendar_item":   "app",
+	"calendar_hours":  "app",
 }
 
 // Page is the data every template receives.
@@ -101,6 +105,7 @@ type navEntry struct {
 var navEntries = []navEntry{
 	{NavItem{"today", "Today", "/", "home"}, store.RoleVolunteer},
 	{NavItem{"animals", "Animals", "/animals", "paw"}, store.RoleVolunteer},
+	{NavItem{"calendar", "Calendar", "/calendar", "calendar"}, store.RoleVolunteer},
 	{NavItem{"medical", "Medical", "/medical", "cross"}, store.RoleStaff},
 	{NavItem{"people", "People", "/people", "people"}, store.RoleStaff},
 	{NavItem{"settings", "Settings", "/settings", "gear"}, store.RoleAdmin},
@@ -222,6 +227,12 @@ var funcs = template.FuncMap{
 	"picker": func(field, label, hint string, selected *store.Person, allowNew bool) personPickerData {
 		return personPickerData{Field: field, Label: label, Hint: hint, Selected: selected, AllowNew: allowNew}
 	},
+	"kindLabel":   func(k string) string { return labelOr(kindLabels, k) },
+	"hours":       hoursText,
+	"newItemURL":  newItemURL,
+	"weekURL":     weekURL,
+	"itemMinutes": itemMinutes,
+	"deref1":      func(b *bool) bool { return b != nil && *b },
 	"deref": func(p *int) int {
 		if p == nil {
 			return 0

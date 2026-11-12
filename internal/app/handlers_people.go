@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/leethobbit/open-rescue/internal/auth"
 	"github.com/leethobbit/open-rescue/internal/store"
@@ -340,7 +341,21 @@ type personPageData struct {
 	TagOptions []Option
 	Statuses   []Option
 	Missing    []Option // tags the person doesn't have yet
+	Shifts     personShifts
 }
+
+// personShifts is the "Shifts and hours" card on a person's page.
+type personShifts struct {
+	Year      int
+	YearHours string
+	YearCount int
+	AllHours  string
+	AllCount  int
+	Upcoming  []itemView
+	Recent    []itemView
+}
+
+func (s personShifts) Any() bool { return s.AllCount > 0 || len(s.Upcoming) > 0 || len(s.Recent) > 0 }
 
 func (a *App) personPage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -373,6 +388,10 @@ func (a *App) personPage(w http.ResponseWriter, r *http.Request) {
 	}
 	var err error
 	if d.Animals, err = a.store.PersonAnimals(ctx, p.ID); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if d.Shifts, err = a.loadPersonShifts(r, p.ID); err != nil {
 		a.serverError(w, r, err)
 		return
 	}
@@ -603,4 +622,41 @@ func (a *App) checklistTemplateUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	a.flash(w, r, "Saved.")
 	http.Redirect(w, r, "/settings/checklists", http.StatusSeeOther)
+}
+
+func (a *App) loadPersonShifts(r *http.Request, personID int64) (personShifts, error) {
+	ctx := r.Context()
+	org, err := a.store.Org(ctx)
+	if err != nil {
+		return personShifts{}, err
+	}
+	loc, now := orgLocation(org), a.now()
+	s := personShifts{Year: now.In(loc).Year()}
+	yearStart := time.Date(s.Year, 1, 1, 0, 0, 0, 0, loc)
+	far := now.AddDate(100, 0, 0)
+	year, err := a.store.PersonHours(ctx, personID, yearStart, far)
+	if err != nil {
+		return s, err
+	}
+	all, err := a.store.PersonHours(ctx, personID, time.Time{}, far)
+	if err != nil {
+		return s, err
+	}
+	s.YearHours, s.YearCount, s.AllHours, s.AllCount = hoursText(year.Minutes), year.Shifts, hoursText(all.Minutes), all.Shifts
+	start := midnightIn(now, loc)
+	up, err := a.store.PersonShifts(ctx, personID, start, start.AddDate(0, 2, 0), false, 8)
+	if err != nil {
+		return s, err
+	}
+	past, err := a.store.PersonShifts(ctx, personID, time.Time{}, start, true, 8)
+	if err != nil {
+		return s, err
+	}
+	for _, it := range up {
+		s.Upcoming = append(s.Upcoming, viewItem(it, loc, now))
+	}
+	for _, it := range past {
+		s.Recent = append(s.Recent, viewItem(it, loc, now))
+	}
+	return s, nil
 }

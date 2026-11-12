@@ -79,6 +79,31 @@
 </section>
 {{end}}
 
+{{with $d.Shifts}}{{if .Any}}
+<section class="card" id="shifts">
+  <h2>Shifts and hours</h2>
+  <dl class="facts">
+    <div><dt>Hours in {{.Year}}</dt><dd><strong>{{.YearHours}}</strong> <span class="muted small">from {{.YearCount}} shift{{if ne .YearCount 1}}s{{end}}</span></dd></div>
+    <div><dt>All time</dt><dd><strong>{{.AllHours}}</strong> <span class="muted small">from {{.AllCount}} shift{{if ne .AllCount 1}}s{{end}}</span></dd></div>
+  </dl>
+  {{if .Upcoming}}
+  <h3 class="subhead">Coming up</h3>
+  <ul class="rows">{{range .Upcoming}}
+    <li class="row cal-row kind-{{.Kind}}"><a class="row-link" href="/calendar/{{.ID}}"><span class="cal-time">{{.DateText}}</span>
+      <span class="row-main"><span><strong>{{.Title}}</strong><small class="block muted">{{.When}}</small></span></span></a></li>
+  {{end}}</ul>
+  {{end}}
+  {{if .Recent}}
+  <h3 class="subhead">Recent</h3>
+  <ul class="rows">{{range .Recent}}
+    <li class="row cal-row kind-{{.Kind}}"><a class="row-link" href="/calendar/{{.ID}}#people"><span class="cal-time">{{.DateText}}</span>
+      <span class="row-main"><span><strong>{{.Title}}</strong>
+        <small class="block {{if deref1 .Attended}}text-ok{{else}}muted{{end}}">{{if .Attended}}{{if deref1 .Attended}}Came · {{hours (deref .Minutes)}} h{{else}}Didn't come{{end}}{{else}}Not marked yet{{end}}</small></span></span></a></li>
+  {{end}}</ul>
+  {{end}}
+</section>
+{{end}}{{end}}
+
 <section class="card">
   <h2>Roles</h2>
   {{if $p.Tags}}

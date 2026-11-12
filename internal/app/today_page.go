@@ -49,6 +49,10 @@ type todayData struct {
 	Doses         []doseView
 	RecurringDue  []store.DueRecurring
 	IsStaff       bool
+	MyShifts      []itemView // the viewer's own items in the next two weeks
+	Schedule      []itemView // everything on the calendar today
+	ShortSoon     []itemView // staff: shifts in the next week that need people
+	Awaiting      []itemView // staff: finished items with attendance not marked
 }
 
 func greeting(now time.Time, loc *time.Location) string {
@@ -227,6 +231,11 @@ func (a *App) today(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if err := a.fillSchedule(r, &d, org, now); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+
 	if u.Role.AtLeast(store.RoleAdmin) {
 		if err := a.fillChecklist(r, &d); err != nil {
 			a.serverError(w, r, err)
@@ -234,6 +243,55 @@ func (a *App) today(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	a.render(w, r, http.StatusOK, "today", Page{Title: "Today", Active: "today", Org: org, Data: d})
+}
+
+// fillSchedule adds the calendar parts of Today.
+func (a *App) fillSchedule(r *http.Request, d *todayData, org store.Org, now time.Time) error {
+	ctx := r.Context()
+	loc := orgLocation(org)
+	start := midnightIn(now, loc)
+	me, err := a.store.PersonIDForUser(ctx, currentUser(r).ID)
+	if err != nil {
+		return err
+	}
+	if me != 0 {
+		mine, err := a.store.PersonShifts(ctx, me, start, start.AddDate(0, 0, 14), false, 6)
+		if err != nil {
+			return err
+		}
+		for _, it := range mine {
+			if it.EndsAt.After(now) {
+				d.MyShifts = append(d.MyShifts, viewItem(it, loc, now))
+			}
+		}
+	}
+	today, err := a.store.ListCalendar(ctx, start, start.AddDate(0, 0, 1), "")
+	if err != nil {
+		return err
+	}
+	for _, it := range today {
+		d.Schedule = append(d.Schedule, viewItem(it, loc, now))
+	}
+	if !d.IsStaff {
+		return nil
+	}
+	soon, err := a.store.ListCalendar(ctx, start.AddDate(0, 0, 1), start.AddDate(0, 0, 8), "shift")
+	if err != nil {
+		return err
+	}
+	for _, it := range soon {
+		if it.Short() > 0 {
+			d.ShortSoon = append(d.ShortSoon, viewItem(it, loc, now))
+		}
+	}
+	awaiting, err := a.store.AwaitingAttendance(ctx, now.AddDate(0, 0, -14), now)
+	if err != nil {
+		return err
+	}
+	for _, it := range awaiting {
+		d.Awaiting = append(d.Awaiting, viewItem(it, loc, now))
+	}
+	return nil
 }
 
 func midnightIn(t time.Time, loc *time.Location) time.Time {
@@ -265,6 +323,9 @@ func (a *App) fillChecklist(r *http.Request, d *todayData) error {
 	if counts["fed"], err = a.store.CountCareLogs(ctx, "fed"); err != nil {
 		return err
 	}
+	if counts["calendar"], err = a.store.CountCalendarItems(ctx); err != nil {
+		return err
+	}
 	d.Checklist = []checklistItem{
 		{Label: "Set up your rescue", Href: "/settings", Done: true},
 		{Label: "Choose the species you care for", Href: "/settings/species/library", Done: counts["species"] > 0},
@@ -272,6 +333,7 @@ func (a *App) fillChecklist(r *http.Request, d *todayData) error {
 		{Label: "Add your first animal", Href: "/animals/new", Done: counts["animals"] > 0},
 		{Label: "Log a feeding", Href: "/animals", Done: counts["fed"] > 0},
 		{Label: "Invite your team", Href: "/settings/team", Done: counts["users"] > 1 || len(invites) > 0},
+		{Label: "Add a volunteer shift", Href: "/calendar/new", Done: counts["calendar"] > 0},
 	}
 	d.ChecklistDone = true
 	for _, c := range d.Checklist {

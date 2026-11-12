@@ -1,0 +1,106 @@
+{{define "content"}}
+{{$d := .Data}}{{$i := $d.Item}}
+<p class="small"><a href="{{weekURL $i.Date}}">← Calendar</a></p>
+<header class="page-head">
+  <div>
+    <h1>{{$i.Title}}</h1>
+    <p class="muted">{{kindLabel $i.Kind}} · {{$i.DateText}}, {{$i.When}}</p>
+  </div>
+  {{if $d.CanEdit}}<a class="btn" href="/calendar/{{$i.ID}}/edit">Edit</a>{{end}}
+</header>
+
+{{if $d.OnIt}}<div class="alert alert-info" role="status"><strong>You're on this {{if eq $i.Kind "shift"}}shift{{else}}one{{end}}.</strong> If you can't make it, let the staff know.</div>{{end}}
+
+<section class="card">
+  <dl class="facts">
+    <div><dt>When</dt><dd>{{$i.DateText}}<br>{{$i.When}}</dd></div>
+    {{with $i.Place}}<div><dt>Where</dt><dd>{{.}}</dd></div>{{end}}
+    {{if $i.AnimalID}}<div><dt>Animal</dt><dd><a href="/animals/{{$i.AnimalID}}">{{$i.AnimalName}}</a></dd></div>{{end}}
+    {{if $i.Needed}}<div><dt>People needed</dt><dd>{{$i.Needed}}</dd></div>{{end}}
+  </dl>
+  {{with $d.RepeatText}}<p class="muted small">{{.}}{{if $d.LaterLeft}} {{$d.LaterLeft}} more after this one.{{end}}</p>{{end}}
+  {{with $i.Notes}}<p class="prewrap note">{{.}}</p>{{end}}
+</section>
+
+<section class="card" id="people">
+  <h2>People {{if $i.Needed}}<span class="count">{{len $d.People}} of {{$i.Needed}}</span>{{else if $d.People}}<span class="count">{{len $d.People}}</span>{{end}}</h2>
+  {{if $i.Short}}<p class="text-warn">Needs {{$i.Short}} more.</p>{{end}}
+  {{if $d.People}}
+  <ul class="rows">
+    {{range $d.People}}
+    <li class="row">
+      <div class="row-main"><div>
+        {{if $d.CanEdit}}<a href="/people/{{.Person.ID}}"><strong>{{.Person.Name}}</strong></a>{{else}}<strong>{{.Person.Name}}</strong>{{end}}{{if .Mine}} <span class="badge badge-info">You</span>{{end}}
+        {{if .Attended}}{{if deref1 .Attended}}<small class="block text-ok">Came · {{.Hours}} h</small>{{else}}<small class="block muted">Didn't come</small>{{end}}
+        {{else if and $d.CanEdit $i.Started}}<small class="block muted">Not marked yet</small>{{end}}
+        {{if and $d.CanEdit .Person.Phone}}<small class="block"><a href="tel:{{.Person.Phone}}">{{.Person.Phone}}</a></small>{{end}}
+      </div></div>
+      {{if $d.CanEdit}}
+      <div class="row-form">
+        {{if $i.Started}}
+          {{if .Attended}}
+            {{if deref1 .Attended}}
+            <details class="skipbox">
+              <summary class="btn btn-small btn-quiet">Change hours</summary>
+              <form method="post" action="/calendar/{{$i.ID}}/attendance" class="row-form">
+                <input type="hidden" name="person_id" value="{{.Person.ID}}"><input type="hidden" name="attended" value="1">
+                <label class="sr-only" for="h{{.Person.ID}}">Hours</label>
+                <input id="h{{.Person.ID}}" name="hours" value="{{.Hours}}" inputmode="decimal" class="compact-edit" size="4">
+                <button class="btn btn-small" type="submit">Save</button>
+              </form>
+            </details>
+            {{end}}
+            <form method="post" action="/calendar/{{$i.ID}}/attendance"><input type="hidden" name="person_id" value="{{.Person.ID}}"><input type="hidden" name="attended" value=""><button class="btn btn-small btn-quiet" type="submit">Clear</button></form>
+          {{else}}
+            <form method="post" action="/calendar/{{$i.ID}}/attendance"><input type="hidden" name="person_id" value="{{.Person.ID}}"><input type="hidden" name="attended" value="1"><button class="btn btn-small quick-fed" type="submit">Came</button></form>
+            <form method="post" action="/calendar/{{$i.ID}}/attendance"><input type="hidden" name="person_id" value="{{.Person.ID}}"><input type="hidden" name="attended" value="0"><button class="btn btn-small" type="submit">Didn't come</button></form>
+          {{end}}
+        {{end}}
+        {{if not (and .Attended (deref1 .Attended))}}
+        <form method="post" action="/calendar/{{$i.ID}}/unassign" class="row-form">
+          <input type="hidden" name="person_id" value="{{.Person.ID}}">
+          <button class="btn-link small" type="submit" name="scope" value="one">Remove</button>
+          {{if $d.LaterLeft}}<button class="btn-link small" type="submit" name="scope" value="later">Remove from this and later</button>{{end}}
+        </form>
+        {{end}}
+      </div>
+      {{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{if and $d.CanEdit $i.Started $d.Unmarked}}
+  <form method="post" action="/calendar/{{$i.ID}}/attendance/all" class="actions">
+    <button class="btn btn-primary" type="submit">Everyone not marked came</button>
+    <span class="muted small">Credits {{hours (itemMinutes $i.CalendarItem)}} hours each. Change anyone's hours after.</span>
+  </form>
+  {{end}}
+  {{else}}
+  <p class="muted">No one is on this yet.</p>
+  {{end}}
+
+  {{if $d.CanEdit}}
+  <form method="post" action="/calendar/{{$i.ID}}/assign" class="stack assign-form">
+    {{template "personpicker" $d.Picker}}
+    {{if $d.LaterLeft}}<label class="choice compact"><input type="checkbox" name="later" value="1" checked> Also put them on the {{$d.LaterLeft}} later dates</label>{{end}}
+    <div class="actions"><button class="btn" type="submit">Add</button></div>
+  </form>
+  {{end}}
+</section>
+
+{{if $d.CanEdit}}
+<section class="card">
+  <h2>Delete</h2>
+  <p class="muted small">Deleting also removes any hours recorded for it.</p>
+  <div class="actions">
+    <form method="post" action="/calendar/{{$i.ID}}/delete" data-confirm="Delete {{$i.Title}} on {{$i.DateText}}?">
+      <input type="hidden" name="scope" value="one"><button class="btn btn-danger" type="submit">Delete {{if $d.LaterLeft}}just this one{{else}}it{{end}}</button>
+    </form>
+    {{if $d.LaterLeft}}
+    <form method="post" action="/calendar/{{$i.ID}}/delete" data-confirm="Delete this and the {{$d.LaterLeft}} later dates?">
+      <input type="hidden" name="scope" value="later"><button class="btn btn-danger" type="submit">Delete this and the {{$d.LaterLeft}} later</button>
+    </form>
+    {{end}}
+  </div>
+</section>
+{{end}}
+{{end}}

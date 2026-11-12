@@ -87,7 +87,14 @@ migration created people for existing users, and invites create one when accepte
 | `checklist_templates` | tag, position, label, needs_file |
 | `checklist_items` | person_id, template_id, done_at, done_by, file_id |
 
-## Calendar (M7)
+## Calendar (M7) ✅ (`0006_calendar.sql`)
+
+As built: times are stored in UTC; a weekly repeat is expanded into one row per date from local dates
+(`internal/calendar`), so a 10:00 shift stays at 10:00 across daylight-saving changes. `calendar_series` keeps
+`weekdays` (bit 0 = Sunday) and `until_date` for display; editing or deleting "this and later" works on items
+with the same `series_id` starting at or after the chosen one. `assignments.minutes` is set when someone is
+marked "came" (the item's length, editable) and is what volunteer hours sum; unassigning never deletes a row
+marked as attended.
 
 | Table | Key columns |
 |---|---|

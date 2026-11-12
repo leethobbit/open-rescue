@@ -1,0 +1,44 @@
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head"><h1>Volunteer hours</h1></header>
+<nav class="subnav" aria-label="Calendar views">
+  <a href="/calendar">Week</a>
+  <a href="/calendar?view=month">Month</a>
+  <a href="/calendar/hours" class="is-active" aria-current="page">Volunteer hours</a>
+</nav>
+
+<form method="get" action="/calendar/hours" class="filters">
+  <select name="year" aria-label="Year" data-autosubmit>{{range $d.Years}}<option value="{{.}}"{{if eq . $d.Year}} selected{{end}}>{{.}}</option>{{end}}</select>
+  <noscript><button class="btn" type="submit">Show</button></noscript>
+</form>
+
+<section class="card">
+  <p class="hours-total">{{$d.Total}} hours</p>
+  <p class="muted">in {{$d.Year}}, from {{$d.People}} {{if eq $d.People 1}}person{{else}}people{{end}} over {{$d.Shifts}} attended shift{{if ne $d.Shifts 1}}s{{end}}.
+    Hours come from shifts and events marked "came". Grant applications usually ask for these numbers.</p>
+  {{if $d.Rows}}
+  <ul class="rows">
+    {{range $d.Rows}}
+    <li class="row hours-row">
+      <a class="row-link" href="/people/{{.PersonID}}"><span class="row-main"><span><strong>{{.Name}}</strong>
+        <small class="block muted">{{.Shifts}} shift{{if ne .Shifts 1}}s{{end}}</small></span></span></a>
+      <strong class="num">{{.HoursText}} h</strong>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted">No hours recorded for {{$d.Year}} yet. After a shift, open it and mark who came.</p>
+  {{end}}
+</section>
+
+{{if $d.Awaiting}}
+<section class="card card-attention">
+  <h2>Who came? <span class="count">{{len $d.Awaiting}}</span></h2>
+  <p class="muted small">These are over, but some people's attendance isn't marked, so their hours aren't counted yet.</p>
+  <ul class="rows">{{range $d.Awaiting}}
+    <li class="row"><a class="row-link" href="/calendar/{{.ID}}#people"><span class="row-main"><span><strong>{{.Title}}</strong>
+      <small class="block muted">{{.DateText}}, {{.When}} · {{.Unmarked}} not marked</small></span></span></a></li>
+  {{end}}</ul>
+</section>
+{{end}}
+{{end}}

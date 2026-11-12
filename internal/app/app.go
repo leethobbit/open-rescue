@@ -214,6 +214,20 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /recurring/{id}/done", a.require(store.RoleStaff, a.recurringDone))
 	mux.Handle("POST /recurring/{id}", a.require(store.RoleStaff, a.recurringUpdate))
 
+	// M7: calendar, assignments, volunteer hours.
+	mux.Handle("GET /calendar", a.require(store.RoleVolunteer, a.calendarPage))
+	mux.Handle("GET /calendar/new", a.require(store.RoleStaff, a.calendarNewForm))
+	mux.Handle("POST /calendar/new", a.require(store.RoleStaff, a.calendarNewSubmit))
+	mux.Handle("GET /calendar/hours", a.require(store.RoleStaff, a.calendarHours))
+	mux.Handle("GET /calendar/{id}", a.require(store.RoleVolunteer, a.calendarItemPage))
+	mux.Handle("GET /calendar/{id}/edit", a.require(store.RoleStaff, a.calendarEditForm))
+	mux.Handle("POST /calendar/{id}/edit", a.require(store.RoleStaff, a.calendarEditSubmit))
+	mux.Handle("POST /calendar/{id}/delete", a.require(store.RoleStaff, a.calendarDelete))
+	mux.Handle("POST /calendar/{id}/assign", a.require(store.RoleStaff, a.calendarAssign))
+	mux.Handle("POST /calendar/{id}/unassign", a.require(store.RoleStaff, a.calendarUnassign))
+	mux.Handle("POST /calendar/{id}/attendance", a.require(store.RoleStaff, a.calendarAttendance))
+	mux.Handle("POST /calendar/{id}/attendance/all", a.require(store.RoleStaff, a.calendarAttendanceAll))
+
 	mux.HandleFunc("/", a.notFound)
 
 	var h http.Handler = mux

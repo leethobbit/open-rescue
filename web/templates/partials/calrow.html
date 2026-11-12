@@ -1,0 +1,13 @@
+{{/* One calendar item as a list row. Data is itemView. */}}
+{{define "calrow"}}
+<li class="row cal-row kind-{{.Kind}}">
+  <a class="row-link" href="/calendar/{{.ID}}">
+    <span class="cal-time">{{.When}}</span>
+    <span class="row-main"><span>
+      <strong>{{.Title}}</strong>{{if ne .Title (kindLabel .Kind)}} <span class="badge">{{kindLabel .Kind}}</span>{{end}}
+      <small class="block muted">{{with .Place}}{{.}}{{end}}{{if and .Place .AnimalName}} · {{end}}{{with .AnimalName}}{{.}}{{end}}</small>
+      {{if eq .Kind "shift"}}<small class="block {{if .Short}}text-warn{{else}}muted{{end}}">{{.Assigned}}{{if .Needed}} of {{.Needed}}{{end}} {{if eq .Assigned 1}}person{{else}}people{{end}}{{if .Short}} · needs {{.Short}} more{{end}}</small>{{end}}
+    </span></span>
+  </a>
+</li>
+{{end}}
