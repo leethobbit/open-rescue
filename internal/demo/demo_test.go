@@ -3,7 +3,11 @@ package demo
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"os"
+	"path"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -93,9 +97,31 @@ func TestStartMakesAReadyDemoRescue(t *testing.T) {
 	ctx := context.Background()
 	st := newStore(t)
 	now := time.Date(2026, 11, 11, 15, 0, 0, 0, time.UTC)
-	ids, err := Start(ctx, st, now, 3, "not-a-real-hash")
+	files := t.TempDir()
+	ids, err := Start(ctx, st, files, now, 3, "not-a-real-hash")
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Animals of species with a photo get it as their main photo, on disk.
+	animals, _, _ := st.ListAnimals(ctx, store.AnimalFilter{Group: "all", Limit: 500})
+	withPhoto := 0
+	for _, an := range animals {
+		if an.PrimaryPhotoID == 0 {
+			continue
+		}
+		withPhoto++
+		f, err := st.FileByID(ctx, an.PrimaryPhotoID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range []string{f.Path, f.ThumbPath} {
+			if _, err := os.Stat(filepath.Join(files, filepath.FromSlash(p))); err != nil {
+				t.Fatalf("animal %d photo missing on disk: %v", an.ID, err)
+			}
+		}
+	}
+	if withPhoto < len(animals)/2 {
+		t.Errorf("only %d of %d demo animals have a photo", withPhoto, len(animals))
 	}
 	org, _ := st.Org(ctx)
 	if !org.SetupDone() || org.Name != "Demo Reptile Rescue" {
@@ -116,8 +142,30 @@ func TestStartMakesAReadyDemoRescue(t *testing.T) {
 	if err != nil || len(upcoming) == 0 {
 		t.Errorf("volunteer has %d upcoming shifts (%v)", len(upcoming), err)
 	}
-	if _, err := Start(ctx, st, now, 3, "x"); !errors.Is(err, ErrNotFresh) {
+	if _, err := Start(ctx, st, files, now, 3, "x"); !errors.Is(err, ErrNotFresh) {
 		t.Errorf("second start = %v, want ErrNotFresh", err)
+	}
+}
+
+// Every shipped photo is credited, and named after a species the demo keeps.
+func TestDemoPhotosAreCredited(t *testing.T) {
+	entries, err := fs.Glob(photoFS, "photos/*.jpg")
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("no demo photos embedded: %v", err)
+	}
+	keys := map[string]bool{}
+	for _, m := range mix {
+		keys[m.key] = true
+	}
+	credits := PhotoCredits()
+	for _, e := range entries {
+		name := path.Base(e)
+		if !strings.Contains(credits, "\n"+name+"\n") {
+			t.Errorf("%s has no entry in CREDITS.txt", name)
+		}
+		if !keys[strings.TrimSuffix(name, ".jpg")] {
+			t.Errorf("%s isn't a species the demo keeps", name)
+		}
 	}
 }
 

@@ -151,7 +151,7 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		if cfg.DemoUsers, err = demo.Start(ctx, st, time.Now(), uint64(time.Now().UnixNano()), hash); err != nil {
+		if cfg.DemoUsers, err = demo.Start(ctx, st, filepath.Join(*dataDir, "files"), time.Now(), uint64(time.Now().UnixNano()), hash); err != nil {
 			return fmt.Errorf("demo data: %w", err)
 		}
 		log.Info("demo rescue ready")

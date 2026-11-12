@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -31,10 +32,11 @@ var Logins = []Login{
 var ErrNotFresh = errors.New("demo mode needs a brand-new, empty database")
 
 // Start turns a brand-new database into a ready demo rescue: setup finished,
-// one login per role, and two years of history. It returns the user ID for
-// each role. passwordHash is set on every demo user and should hash a random
-// secret nobody knows.
-func Start(ctx context.Context, st *store.Store, now time.Time, seed uint64, passwordHash string) (map[store.Role]int64, error) {
+// one login per role, two years of history, and species photos written under
+// filesDir (the data folder's files/). It returns the user ID for each role.
+// passwordHash is set on every demo user and should hash a random secret
+// nobody knows.
+func Start(ctx context.Context, st *store.Store, filesDir string, now time.Time, seed uint64, passwordHash string) (map[store.Role]int64, error) {
 	n, err := st.CountUsers(ctx)
 	if err != nil {
 		return nil, err
@@ -89,6 +91,9 @@ func Start(ctx context.Context, st *store.Store, now time.Time, seed uint64, pas
 	}
 	if err := Seed(ctx, st, now, seed); err != nil {
 		return nil, err
+	}
+	if err := attachPhotos(ctx, st, filesDir, now); err != nil {
+		return nil, fmt.Errorf("demo photos: %w", err)
 	}
 	return ids, nil
 }

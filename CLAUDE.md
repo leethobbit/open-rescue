@@ -82,6 +82,7 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | A chart | `internal/chart` (`Bars`, `Line`, `HBars`); colour by entity via a fixed slot map, never by rank; pair every chart with a `report.Table` |
 | Report numbers | Flat rows from `store/reports.go`, aggregated by pure functions in `internal/report` (tested there) |
 | Try the app with data | `go run ./cmd/openrescue -demo -addr 127.0.0.1:8092`: throwaway folder, sign in by role. Tests: `demo.Start` via `newHarnessWith` |
+| A demo species photo | `internal/demo/photos/<library key>.jpg` (≤800 px, freely licensed) plus its entry in `CREDITS.txt`; `TestDemoPhotosAreCredited` enforces it |
 | A printable page | Template under the `print` layout (`pageLayouts`) with a `no-print letter-tools` bar and `data-print`; paper colors are fixed, not tokens (see `.sheet`) |
 | Editable printed wording | A settings key + `Default…Template` const in `store/settings.go`, `{token}` filled by `fillLetter` |
 | A new table | Nothing extra for export: `store.ExportTables` dumps every table; add secret columns to `exportSkipColumns` |

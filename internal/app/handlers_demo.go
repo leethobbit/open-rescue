@@ -1,9 +1,11 @@
 package app
 
 import (
+	"io"
 	"net/http"
 	"strings"
 
+	"github.com/leethobbit/open-rescue/internal/demo"
 	"github.com/leethobbit/open-rescue/internal/store"
 )
 
@@ -28,6 +30,12 @@ func (a *App) demoLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// demoPhotoCredits attributes the demo's freely licensed species photos.
+func (a *App) demoPhotoCredits(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	io.WriteString(w, demo.PhotoCredits())
 }
 
 // demoBlocked lists POST routes that are off in the demo: they invite

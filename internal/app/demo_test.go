@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +20,7 @@ import (
 func newDemoHarness(t *testing.T) *harness {
 	t.Helper()
 	return newHarnessWith(t, func(st *store.Store, cfg *Config) {
-		ids, err := demo.Start(context.Background(), st, time.Now(), 5, "no-password")
+		ids, err := demo.Start(context.Background(), st, filepath.Join(cfg.DataDir, "files"), time.Now(), 5, "no-password")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -48,6 +50,19 @@ func TestDemoModeSignInByRole(t *testing.T) {
 	// Switching roles replaces the session.
 	expect(t, h.post(c, "/demo/login", url.Values{"role": {"admin"}}), http.StatusSeeOther, "/")
 	expect(t, h.get(c, "/reports/animals"), http.StatusOK, "")
+
+	// Demo animals show their species photo, and the photos are credited.
+	list := h.get(c, "/animals").body
+	m := regexp.MustCompile(`src="(/files/\d+)\?size=thumb"`).FindStringSubmatch(list)
+	if m == nil {
+		t.Fatal("demo animals should have photos on the Animals list")
+	}
+	expect(t, h.get(c, m[1]+"?size=thumb"), http.StatusOK, "")
+	credits := h.get(h.client(), "/demo/photo-credits")
+	expect(t, credits, http.StatusOK, "")
+	if !strings.Contains(credits.body, "commons.wikimedia.org") || !strings.Contains(login, "/demo/photo-credits") {
+		t.Error("photo credits should be served and linked from the demo sign-in page")
+	}
 	expect(t, h.post(c, "/demo/login", url.Values{"role": {"owner"}}), http.StatusSeeOther, "/login")
 
 	// Off in the demo: invites, account changes, backups, uploads.

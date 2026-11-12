@@ -42,7 +42,9 @@ openrescue -demo
 
 Starts a demo rescue with two years of made-up animals, people, shifts and money in a throwaway folder that is
 deleted when it stops. The sign-in page has a button for each role instead of passwords. File uploads, invites,
-account changes and backups are switched off, so a public demo can't be misused. In the Windows zip, double-click
+account changes and backups are switched off, so a public demo can't be misused. Demo animals show a
+freely licensed photo of their species from Wikimedia Commons; credits are in
+[internal/demo/photos/CREDITS.txt](internal/demo/photos/CREDITS.txt) and at `/demo/photo-credits`. In the Windows zip, double-click
 `Try the demo.cmd`. With Docker: `docker run --rm -p 8080:8080 openrescue:local -demo`.
 
 ## Running it

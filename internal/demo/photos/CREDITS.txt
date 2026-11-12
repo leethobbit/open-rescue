@@ -1,0 +1,46 @@
+Open Rescue demo: animal photo credits
+======================================
+
+The demo rescue shows one photo per species. Each photo comes from Wikimedia Commons, was
+resized to 800 pixels on its longest side and re-saved as JPEG; nothing else was changed.
+Each is used under the license named below. Photos under CC BY-SA keep that license.
+
+ball-python.jpg
+  "Ball python lucy.JPG" by HCA, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0)
+  https://commons.wikimedia.org/wiki/File:Ball_python_lucy.JPG
+
+bearded-dragon.jpg
+  "Bartagame (fcm).jpg" by Frank C. Müller, Baden-Baden, CC BY-SA 2.5 (https://creativecommons.org/licenses/by-sa/2.5)
+  https://commons.wikimedia.org/wiki/File:Bartagame_(fcm).jpg
+
+cockatiel.jpg
+  "Cockatiel 3.jpg" by Ganatron (paulweberphoto.com), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  https://commons.wikimedia.org/wiki/File:Cockatiel_3.jpg
+
+corn-snake.jpg
+  "CornSnake.jpg" by Ethan Porcaro, CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://commons.wikimedia.org/wiki/File:CornSnake.jpg
+
+crested-gecko.jpg
+  "Crested gecko - 1.jpg" by Lennart Hudel, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0)
+  https://commons.wikimedia.org/wiki/File:Crested_gecko_-_1.jpg
+
+domestic-rabbit.jpg
+  "Heimtier 004 2023 08 26.jpg" by Friedrich Haag, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  https://commons.wikimedia.org/wiki/File:Heimtier_004_2023_08_26.jpg
+
+fancy-rat.jpg
+  "Lyonblackandwhitehoodedrat (cropped).jpg" by Editor012456, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  https://commons.wikimedia.org/wiki/File:Lyonblackandwhitehoodedrat_(cropped).jpg
+
+guinea-pig.jpg
+  "George the amazing guinea pig.jpg", author not stated on Commons, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0)
+  https://commons.wikimedia.org/wiki/File:George_the_amazing_guinea_pig.jpg
+
+leopard-gecko.jpg
+  "Eublepharis macularius 2009 G6.jpg" by George Chernilevsky, public domain
+  https://commons.wikimedia.org/wiki/File:Eublepharis_macularius_2009_G6.jpg
+
+red-eared-slider.jpg
+  "RedEaredSlider05.jpg" by Greg Hume, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0)
+  https://commons.wikimedia.org/wiki/File:RedEaredSlider05.jpg

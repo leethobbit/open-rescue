@@ -128,6 +128,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /login", a.loginSubmit)
 	if a.cfg.Demo {
 		mux.HandleFunc("POST /demo/login", a.demoLogin)
+		mux.HandleFunc("GET /demo/photo-credits", a.demoPhotoCredits)
 	}
 	mux.HandleFunc("POST /logout", a.logout)
 	mux.HandleFunc("GET /invite/{token}", a.inviteForm)
