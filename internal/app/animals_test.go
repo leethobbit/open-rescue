@@ -160,10 +160,12 @@ func TestStatusMoveAndOutcome(t *testing.T) {
 		t.Error("move not saved")
 	}
 
-	expect(t, h.post(admin, page+"/status", url.Values{"status": {"died"}, "outcome_date": {"2026-11-01"},
-		"outcome_notes": {"Respiratory infection"}}), http.StatusSeeOther, page)
+	// Leaving the rescue goes through the outcome flow; the plain status form redirects there.
+	expect(t, h.post(admin, page+"/status", url.Values{"status": {"died"}}), http.StatusSeeOther, page+"/outcome")
+	expect(t, h.post(admin, page+"/outcome", url.Values{"outcome": {"died"}, "date": {time.Now().AddDate(0, 0, -1).Format("2006-01-02")},
+		"notes": {"Respiratory infection"}}), http.StatusSeeOther, page)
 	got, _ = h.app.store.AnimalByID(ctx, an.ID)
-	if got.Status != "died" || got.OutcomeDate != "2026-11-01" {
+	if got.Status != "died" || got.OutcomeDate != time.Now().AddDate(0, 0, -1).Format("2006-01-02") {
 		t.Errorf("outcome = %s %s", got.Status, got.OutcomeDate)
 	}
 	card := `href="/animals/` + id(an.ID) + `"`

@@ -1,0 +1,13 @@
+{{define "content"}}
+{{$f := .Data.Field}}
+{{if .Data.Results}}
+  {{range .Data.Results}}
+  <label class="pick compact"><input type="radio" name="{{$f}}" value="{{.ID}}">
+    <span class="pick-text"><strong>{{.Name}}</strong>{{if .DoNotAdopt}} <span class="badge badge-danger">Do not adopt</span>{{end}}
+      <small class="muted">{{.Phone}}{{if and .Phone .Email}} · {{end}}{{.Email}}{{range .Tags}} · {{tagLabel .Tag}}{{end}}</small></span>
+  </label>
+  {{end}}
+{{else if .Data.Query}}
+  <p class="muted small">No one matches “{{.Data.Query}}”. Add them as someone new below.</p>
+{{end}}
+{{end}}

@@ -71,7 +71,14 @@ rebuilt to add kind `medical`.
 | `recurring_care` | animal_id, name, interval_days, next_due, last_done |
 | `recurring_care_log` | recurring_care_id, done_on, by_user_id, note |
 
-## People (M6)
+## People (M6) ✅ (`0005_people.sql`, runs with foreign keys off)
+
+As built: `people.organization` (for partner rescues), tag `partner`, and `foster_placements` (history of who
+fostered what, when). `animals` gained `intake_person_id`, `foster_person_id`, `outcome_person_id` and
+`outcome_fee_cents` (M8 turns the fee into a ledger entry). `users.person_id` links a login to its person: the
+migration created people for existing users, and invites create one when accepted. `files` was rebuilt to allow
+`owner_type = 'person'` (signed waivers). Person-owned files are served to staff only.
+
 
 | Table | Key columns |
 |---|---|

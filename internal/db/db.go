@@ -48,7 +48,11 @@ type migration struct {
 
 // Migrate applies every embedded migration that has not been applied yet, each
 // in its own transaction, in version order.
-func Migrate(ctx context.Context, d *sql.DB) error {
+func Migrate(ctx context.Context, d *sql.DB) error { return migrateTo(ctx, d, 1<<31-1) }
+
+// migrateTo applies migrations up to and including version max (tests use it
+// to check upgrades from an older schema).
+func migrateTo(ctx context.Context, d *sql.DB, max int) error {
 	if _, err := d.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version INTEGER PRIMARY KEY,
 		applied_at TEXT NOT NULL
@@ -93,7 +97,7 @@ func Migrate(ctx context.Context, d *sql.DB) error {
 	}
 
 	for _, m := range ms {
-		if applied[m.version] {
+		if applied[m.version] || m.version > max {
 			continue
 		}
 		body, err := migrationFS.ReadFile("migrations/" + m.name)
@@ -107,14 +111,44 @@ func Migrate(ctx context.Context, d *sql.DB) error {
 	return nil
 }
 
+// fkOffDirective, as a migration's first line, runs it with foreign keys
+// disabled: the SQLite-documented way to rebuild a table that other tables
+// reference (otherwise DROP TABLE fires ON DELETE actions on the children).
+// The migration must leave the schema consistent; foreign_key_check runs
+// before commit and any violation aborts it.
+const fkOffDirective = "-- migrate: foreign_keys=off"
+
 func applyOne(ctx context.Context, d *sql.DB, m migration, body string) error {
-	tx, err := d.BeginTx(ctx, nil)
+	fkOff := strings.HasPrefix(strings.TrimSpace(body), fkOffDirective)
+	conn, err := d.Conn(ctx) // PRAGMAs are per connection: keep one for the whole migration
+	if err != nil {
+		return fmt.Errorf("connection for %s: %w", m.name, err)
+	}
+	defer conn.Close()
+	if fkOff {
+		if _, err := conn.ExecContext(ctx, `PRAGMA foreign_keys = OFF`); err != nil {
+			return fmt.Errorf("%s: disabling foreign keys: %w", m.name, err)
+		}
+		defer conn.ExecContext(context.Background(), `PRAGMA foreign_keys = ON`)
+	}
+	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin %s: %w", m.name, err)
 	}
 	defer tx.Rollback()
 	if _, err := tx.ExecContext(ctx, body); err != nil {
 		return fmt.Errorf("applying %s: %w", m.name, err)
+	}
+	if fkOff {
+		rows, err := tx.QueryContext(ctx, `PRAGMA foreign_key_check`)
+		if err != nil {
+			return fmt.Errorf("%s: foreign key check: %w", m.name, err)
+		}
+		bad := rows.Next()
+		rows.Close()
+		if bad {
+			return fmt.Errorf("%s: foreign key check failed after migration", m.name)
+		}
 	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)`,

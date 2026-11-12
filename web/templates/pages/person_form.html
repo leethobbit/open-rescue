@@ -1,0 +1,63 @@
+{{define "content"}}
+<header class="page-head"><h1>{{.Title}}</h1></header>
+<form method="post" class="stack">
+  {{if .Errors}}<div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>{{end}}
+  <section class="card stack">
+    <div class="grid-2">
+      <label class="field"><span class="label">First name</span><input name="first_name" value="{{.Form.first_name}}" maxlength="80" autocomplete="off">
+        {{with .Errors.first_name}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Last name</span><input name="last_name" value="{{.Form.last_name}}" maxlength="80" autocomplete="off"></label>
+      <label class="field"><span class="label">Organization</span><span class="hint">For partner rescues, shelters and vet clinics.</span>
+        <input name="organization" value="{{.Form.organization}}" maxlength="120"></label>
+      <div></div>
+      <label class="field"><span class="label">Phone</span><input name="phone" value="{{.Form.phone}}" maxlength="40" inputmode="tel">
+        {{with .Errors.phone}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Email</span><input name="email" value="{{.Form.email}}" maxlength="200" inputmode="email">
+        {{with .Errors.email}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Street address</span><input name="address" value="{{.Form.address}}" maxlength="200"></label>
+      <label class="field"><span class="label">City</span><input name="city" value="{{.Form.city}}" maxlength="80"></label>
+      <label class="field"><span class="label">State or province</span><input name="region" value="{{.Form.region}}" maxlength="80"></label>
+      <label class="field"><span class="label">ZIP or postal code</span><input name="postal_code" value="{{.Form.postal_code}}" maxlength="20"></label>
+    </div>
+  </section>
+
+  {{if .Data.IsNew}}
+  <section class="card stack">
+    <h2>Their role with the rescue</h2>
+    <p class="muted small">Pick all that apply. New volunteers and fosters start as applicants until their onboarding checklist is done.</p>
+    <div class="pick-grid">
+      {{range .Data.Tags}}
+      <label class="pick compact"><input type="checkbox" name="tag_{{.Value}}" value="1"{{if eq (index $.Form (printf "tag_%s" .Value)) "1"}} checked{{end}}>
+        <span class="pick-text"><strong>{{.Label}}</strong></span></label>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  <section class="card stack">
+    <h2>Experience and notes</h2>
+    <div class="grid-2">
+      <label class="field"><span class="label">Animal experience</span>
+        <select name="skill">
+          <option value="">Not assessed</option>
+          <option value="1"{{if eq .Form.skill "1"}} selected{{end}}>Beginner</option>
+          <option value="2"{{if eq .Form.skill "2"}} selected{{end}}>Intermediate</option>
+          <option value="3"{{if eq .Form.skill "3"}} selected{{end}}>Experienced</option>
+        </select></label>
+      <label class="field"><span class="label">Species they've kept</span><input name="species_kept" value="{{.Form.species_kept}}" maxlength="500" placeholder="For example: ball pythons, leopard geckos"></label>
+    </div>
+    <label class="field"><span class="label">Notes</span><textarea name="notes" rows="3">{{.Form.notes}}</textarea></label>
+    <label class="choice"><input type="checkbox" name="do_not_adopt" value="1"{{if eq .Form.do_not_adopt "1"}} checked{{end}}> Do not adopt or foster to this person</label>
+    <label class="field"><span class="label">Why</span><span class="hint">Shown whenever this person is picked.</span>
+      <input name="dna_reason" value="{{.Form.dna_reason}}" maxlength="1000">
+      {{with .Errors.dna_reason}}<span class="error">{{.}}</span>{{end}}</label>
+    {{if not .Data.IsNew}}
+    <label class="choice"><input type="checkbox" name="active" value="1"{{if eq .Form.active "1"}} checked{{end}}> Active (untick for people who have moved on)</label>
+    {{else}}<input type="hidden" name="active" value="1">{{end}}
+  </section>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-quiet" href="{{if .Data.IsNew}}/people{{else}}/people/{{.Data.Person.ID}}{{end}}">Cancel</a>
+  </div>
+</form>
+{{end}}

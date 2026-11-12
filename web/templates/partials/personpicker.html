@@ -1,0 +1,29 @@
+{{/* Choose an existing person (search as you type) or add someone new.
+     Data is personPickerData. Submits <Field> = person ID, or <Field>_new_* for a new person. */}}
+{{define "personpicker"}}
+<fieldset class="field person-picker">
+  <legend class="label">{{.Label}}</legend>
+  {{with .Hint}}<span class="hint">{{.}}</span>{{end}}
+  <input type="search" name="{{.Field}}_q" placeholder="Search by name, phone or email" autocomplete="off"
+         hx-get="/people/pick?field={{.Field}}" hx-trigger="input changed delay:300ms, search" hx-target="#{{.Field}}-results" hx-swap="innerHTML">
+  <div id="{{.Field}}-results" class="pick-results">
+    {{with .Selected}}
+    <label class="pick compact"><input type="radio" name="{{$.Field}}" value="{{.ID}}" checked>
+      <span class="pick-text"><strong>{{.Name}}</strong>{{if .DoNotAdopt}} <span class="badge badge-danger">Do not adopt</span>{{end}}<small class="muted">{{.Phone}}{{if and .Phone .Email}} · {{end}}{{.Email}}</small></span></label>
+    {{end}}
+  </div>
+  {{if .AllowNew}}
+  <details class="addbox">
+    <summary class="btn btn-small btn-quiet">Someone new? Add them here</summary>
+    <div class="grid-2 new-person">
+      <label class="field"><span class="label">First name</span><input name="{{.Field}}_new_first" maxlength="120" autocomplete="off"></label>
+      <label class="field"><span class="label">Last name</span><input name="{{.Field}}_new_last" maxlength="120" autocomplete="off"></label>
+      <label class="field"><span class="label">Phone</span><input name="{{.Field}}_new_phone" maxlength="120" inputmode="tel" autocomplete="off"></label>
+      <label class="field"><span class="label">Email</span><input name="{{.Field}}_new_email" maxlength="120" inputmode="email" autocomplete="off"></label>
+      <label class="field"><span class="label">Or an organization</span><input name="{{.Field}}_new_org" maxlength="120" autocomplete="off" placeholder="For example: another rescue"></label>
+    </div>
+    <p class="muted small">Leave the search results unticked when adding someone new.</p>
+  </details>
+  {{end}}
+</fieldset>
+{{end}}

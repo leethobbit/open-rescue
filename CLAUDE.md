@@ -74,7 +74,8 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | Test a flow | Extend `internal/app/*_test.go` using the `harness` (real server, cookie jar, no auto-redirect, real library synced) |
 | Species/morph data fix | Edit `internal/library/data/*.json`; `go test ./internal/library` validates it. Never rename a `key` |
 | Temperatures / money | Store °C and cents; parse and format only with `internal/units` |
-| Change a CHECK constraint | SQLite can't ALTER it: create `x_new`, copy rows, drop, rename, recreate indexes (see `0004_medical.sql`) |
+| Change a CHECK constraint | SQLite can't ALTER it: create `x_new`, copy rows, drop, rename, recreate indexes (see `0004_medical.sql`). If other tables reference it, start the migration with `-- migrate: foreign_keys=off` (see `0005_people.sql`) |
+| Pick or add a person in a form | `{{template "personpicker" (picker "field" ...)}}` + `readPersonChoice` then `resolvePerson` inside the tx |
 | Forms that act from several pages | Hidden `return` field (`today`, `medical`) mapped by `returnTo()`; never redirect to a raw form value |
 
 ## Releasing a version (in order)
@@ -120,3 +121,6 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
    Restore instructions (Backups page, export README) say to delete `-wal`/`-shm` first. Keep that wording.
 10. **`http.NewResponseController(w).SetWriteDeadline` silently did nothing** through the logging middleware's
     wrapper. `statusRecorder` must keep its `Unwrap()` method, or big downloads die at the 60 s write timeout.
+11. **Rebuilding a referenced table with foreign keys on wipes the references**: DROP TABLE fires ON DELETE SET
+    NULL on children (rebuilding `files` would clear every animal's main photo). Use the `foreign_keys=off`
+    directive. `TestPeopleMigrationKeepsPhotosAndLinksUsers` guards it.

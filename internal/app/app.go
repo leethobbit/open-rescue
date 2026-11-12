@@ -184,6 +184,24 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /animals/{id}/photos/{fid}/delete", a.require(store.RoleStaff, a.photoDelete))
 	mux.Handle("GET /files/{id}", a.require(store.RoleVolunteer, a.serveFile))
 
+	// M6: people, onboarding, fosters, outcomes.
+	mux.Handle("GET /people", a.require(store.RoleStaff, a.peopleList))
+	mux.Handle("GET /people/new", a.require(store.RoleStaff, a.personNewForm))
+	mux.Handle("POST /people/new", a.require(store.RoleStaff, a.personNewSubmit))
+	mux.Handle("GET /people/pick", a.require(store.RoleStaff, a.personPick))
+	mux.Handle("GET /people/{id}", a.require(store.RoleStaff, a.personPage))
+	mux.Handle("GET /people/{id}/edit", a.require(store.RoleStaff, a.personEditForm))
+	mux.Handle("POST /people/{id}/edit", a.require(store.RoleStaff, a.personEditSubmit))
+	mux.Handle("POST /people/{id}/tags", a.require(store.RoleStaff, a.personTag))
+	mux.Handle("POST /people/{id}/checklist/{tid}", a.require(store.RoleStaff, a.personChecklist))
+	mux.Handle("GET /settings/checklists", a.require(store.RoleAdmin, a.checklistSettings))
+	mux.Handle("POST /settings/checklists", a.require(store.RoleAdmin, a.checklistTemplateCreate))
+	mux.Handle("POST /settings/checklists/{id}", a.require(store.RoleAdmin, a.checklistTemplateUpdate))
+	mux.Handle("GET /animals/{id}/outcome", a.require(store.RoleStaff, a.outcomeForm))
+	mux.Handle("POST /animals/{id}/outcome", a.require(store.RoleStaff, a.outcomeSubmit))
+	mux.Handle("POST /animals/{id}/foster", a.require(store.RoleStaff, a.fosterStart))
+	mux.Handle("POST /animals/{id}/foster/end", a.require(store.RoleStaff, a.fosterEnd))
+
 	// M5: medical.
 	mux.Handle("GET /medical", a.require(store.RoleStaff, a.medicalPage))
 	mux.Handle("POST /animals/{id}/exams", a.require(store.RoleStaff, a.examCreate))

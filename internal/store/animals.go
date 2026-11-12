@@ -56,6 +56,14 @@ type Animal struct {
 	CreatedAt       string
 	UpdatedAt       string
 
+	IntakePersonID    int64
+	IntakePersonName  string
+	FosterPersonID    int64
+	FosterName        string
+	OutcomePersonID   int64
+	OutcomePersonName string
+	OutcomeFeeCents   *int64
+
 	// Derived in queries.
 	LastFedAt    string
 	LastWeightG  *int
@@ -73,8 +81,11 @@ func (a Animal) DisplayName() string {
 	return a.Tag()
 }
 
-// Place is "Room › Enclosure", "Room", or "" when no location is set.
+// Place is "In foster with X", "Room › Enclosure", "Room", or "" when no location is set.
 func (a Animal) Place() string {
+	if a.FosterPersonID != 0 {
+		return "In foster with " + a.FosterName
+	}
 	if a.LocationParent != "" {
 		return a.LocationParent + " › " + a.LocationName
 	}
@@ -83,6 +94,9 @@ func (a Animal) Place() string {
 
 // Area is the top-level place (the room), used to group the Today feeding list.
 func (a Animal) Area() string {
+	if a.FosterPersonID != 0 {
+		return "In foster"
+	}
 	if a.LocationParent != "" {
 		return a.LocationParent
 	}
@@ -118,7 +132,15 @@ const animalCols = `a.id, a.name, a.species_id, s.common_name, s.scientific_name
 	COALESCE(a.outcome_date, ''), a.outcome_notes, a.created_at, a.updated_at,
 	COALESCE((SELECT max(c.occurred_at) FROM care_logs c WHERE c.animal_id = a.id AND c.kind = 'fed'), ''),
 	(SELECT c.weight_g FROM care_logs c WHERE c.animal_id = a.id AND c.kind = 'weight' ORDER BY c.occurred_at DESC LIMIT 1),
-	COALESCE((SELECT max(c.occurred_at) FROM care_logs c WHERE c.animal_id = a.id AND c.kind = 'weight'), '')`
+	COALESCE((SELECT max(c.occurred_at) FROM care_logs c WHERE c.animal_id = a.id AND c.kind = 'weight'), ''),
+	COALESCE(a.intake_person_id, 0), COALESCE((SELECT ` + personNameSQL + ` FROM people p WHERE p.id = a.intake_person_id), ''),
+	COALESCE(a.foster_person_id, 0), COALESCE((SELECT ` + personNameSQL + ` FROM people p WHERE p.id = a.foster_person_id), ''),
+	COALESCE(a.outcome_person_id, 0), COALESCE((SELECT ` + personNameSQL + ` FROM people p WHERE p.id = a.outcome_person_id), ''),
+	a.outcome_fee_cents`
+
+// personNameSQL mirrors Person.Name for use in queries (p = people).
+const personNameSQL = `CASE WHEN trim(p.first_name || ' ' || p.last_name) = '' THEN p.organization
+	ELSE trim(p.first_name || ' ' || p.last_name) END`
 
 const animalFrom = ` FROM animals a JOIN species s ON s.id = a.species_id LEFT JOIN locations l ON l.id = a.location_id
 	LEFT JOIN locations lp ON lp.id = l.parent_id`
@@ -127,14 +149,16 @@ func scanAnimal(row interface{ Scan(...any) error }) (Animal, error) {
 	var a Animal
 	var est, brum int
 	var skill, feed, wt sql.NullInt64
-	var fee sql.NullInt64
+	var fee, outFee sql.NullInt64
 	err := row.Scan(&a.ID, &a.Name, &a.SpeciesID, &a.SpeciesName, &a.SpeciesSci, &a.SpeciesGroup, &a.VariantKind,
 		&a.SpeciesSkill, &a.Sex, &a.LifeStage, &a.BirthDate, &est, &a.IntakeDate, &a.IntakeType,
 		&a.IntakeCondition, &a.IntakeFrom, &a.IntakeNotes, &a.Status, &a.LocationID, &a.LocationName, &a.LocationParent,
 		&brum, &a.Alerts, &a.SpecialDiet, &a.AdoptionNotes, &a.Description, &skill,
 		&feed, &fee, &a.Microchip, &a.AltID, &a.PrimaryPhotoID,
 		&a.OutcomeDate, &a.OutcomeNotes, &a.CreatedAt, &a.UpdatedAt,
-		&a.LastFedAt, &wt, &a.LastWeightAt)
+		&a.LastFedAt, &wt, &a.LastWeightAt,
+		&a.IntakePersonID, &a.IntakePersonName, &a.FosterPersonID, &a.FosterName,
+		&a.OutcomePersonID, &a.OutcomePersonName, &outFee)
 	if err != nil {
 		return a, err
 	}
@@ -143,6 +167,10 @@ func scanAnimal(row interface{ Scan(...any) error }) (Animal, error) {
 	if fee.Valid {
 		v := fee.Int64
 		a.FeeCents = &v
+	}
+	if outFee.Valid {
+		v := outFee.Int64
+		a.OutcomeFeeCents = &v
 	}
 	return a, nil
 }

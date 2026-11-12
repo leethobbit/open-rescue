@@ -207,7 +207,7 @@ slice.** Put it in front of a real rescue before building M5–M9.
 | M4 ✅ | Today page: feeding due/overdue, alerts (weight loss, refusals), quarantine list, getting-started card | **Pilot gate**: a rescue tries it |
 | Pilot prep ✅ | Pulled forward from M10: nightly backups + Backups page + "download everything" zip, `-backup-dir`; Windows release zip with `START HERE.txt`, browser auto-open, LAN address banner | v0.4.1 |
 | M5 ✅ | Medical: exams, treatments + doses, recurring care, medical view | A 10-day Baytril course shows doses on Today |
-| M6 | People: tags, do-not-adopt, onboarding checklists + attachments, fosters, Outcome/adoption flow | Volunteer onboarded with a waiver photo; an animal adopted with its fee recorded |
+| M6 ✅ | People: tags, do-not-adopt, onboarding checklists + attachments, fosters, Outcome/adoption flow | Volunteer onboarded with a waiver photo; an animal adopted with its fee recorded |
 | M7 | Calendar: items, weekly series, assignments, attended → hours | A recurring Saturday shift with 3 volunteers; hours appear |
 | M8 | Money: ledger, categories, in-kind, acknowledgment letter | Donation recorded and a letter printed |
 | M9 | Reports + CSV | All §4.7 reports render against demo data |

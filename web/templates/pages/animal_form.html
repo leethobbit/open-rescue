@@ -47,8 +47,8 @@
         {{with .Errors.intake_type}}<span class="error">{{.}}</span>{{end}}</label>
       <label class="field"><span class="label">Condition on arrival</span>
         <select name="intake_condition">{{range .Data.Conditions}}<option value="{{.Value}}"{{if eq .Value $.Form.intake_condition}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
-      <label class="field"><span class="label">Came from</span>
-        <span class="hint">Name and phone of the surrendering person or group. Staff only.</span>
+      <label class="field"><span class="label">Other intake details</span>
+        <span class="hint">Anything else about where it came from. Staff only.</span>
         <input name="intake_from" value="{{.Form.intake_from}}" maxlength="300"></label>
       {{if .Data.IsNew}}
       <label class="field"><span class="label">Status</span>
@@ -67,6 +67,8 @@
         {{with .Errors.weight}}<span class="error">{{.}}</span>{{end}}</div>
       {{end}}
     </div>
+    {{template "personpicker" (picker "intake_person" "Came from" "The person or rescue it came from. Optional; staff only." .Data.IntakePerson true)}}
+    {{with .Errors.intake_person}}<span class="error">{{.}}</span>{{end}}
     <label class="field"><span class="label">Intake notes</span>
       <textarea name="intake_notes" rows="3">{{.Form.intake_notes}}</textarea></label>
   </section>

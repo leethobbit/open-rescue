@@ -1,0 +1,110 @@
+{{define "content"}}
+{{$d := .Data}}{{$p := $d.Person}}
+<header class="page-head">
+  <div>
+    <h1>{{$p.Name}}</h1>
+    <p class="badges">{{range $p.Tags}}<span class="badge{{if eq .Status "applicant"}} badge-warn{{else if eq .Status "active"}} badge-info{{end}}">{{tagLabel .Tag}}{{if ne .Status "active"}} ({{lower (tagStatus .Status)}}){{end}}</span>{{end}}
+      {{if not $p.Active}}<span class="badge">Inactive</span>{{end}}{{if $p.UserID}}<span class="badge badge-ok">Has a login</span>{{end}}</p>
+  </div>
+  <a class="btn" href="/people/{{$p.ID}}/edit">Edit</a>
+</header>
+
+{{if $p.DoNotAdopt}}
+<div class="alert alert-danger" role="alert"><strong>Do not adopt or foster.</strong> {{$p.DNAReason}}</div>
+{{end}}
+
+<section class="card">
+  <h2>Contact</h2>
+  <dl class="facts">
+    {{with $p.Phone}}<div><dt>Phone</dt><dd><a href="tel:{{.}}">{{.}}</a></dd></div>{{end}}
+    {{with $p.Email}}<div><dt>Email</dt><dd><a href="mailto:{{.}}">{{.}}</a></dd></div>{{end}}
+    {{if or $p.Address $p.City}}<div><dt>Address</dt><dd>{{$p.Address}}{{if and $p.Address $p.City}}<br>{{end}}{{$p.City}}{{if $p.Region}}, {{$p.Region}}{{end}} {{$p.PostalCode}}</dd></div>{{end}}
+    <div><dt>Experience</dt><dd>{{with $p.Skill}}{{skillLabel (deref .)}}{{else}}Not assessed{{end}}{{with $p.SpeciesKept}}<br><span class="muted small">Has kept: {{.}}</span>{{end}}</dd></div>
+  </dl>
+  {{with $p.Notes}}<p class="prewrap note">{{.}}</p>{{end}}
+</section>
+
+{{if $d.Checklists}}
+<section class="card" id="onboarding">
+  <h2>Onboarding</h2>
+  {{range $d.Checklists}}
+  {{$tag := .Tag}}
+  <h3 class="subhead">{{.Label}} · {{.Done}} of {{len .Entries}} done{{if eq .Status "applicant"}} · applicant{{end}}</h3>
+  <ul class="rows">
+    {{range .Entries}}
+    <li class="row checklist-row{{if .DoneAt}} is-done{{end}}">
+      <div class="row-main"><div>
+        <strong>{{.Label}}</strong>
+        {{if .DoneAt}}<small class="muted block">Done {{stamp .DoneAt $.Org.TimeZone}}{{with .DoneBy}} · {{.}}{{end}}{{with .FileID}} · <a href="/files/{{.}}" target="_blank" rel="noopener">view file</a>{{end}}</small>
+        {{else if .NeedsFile}}<small class="muted block">Attach a photo or PDF of the signed paper.</small>{{end}}
+      </div></div>
+      <form method="post" action="/people/{{$p.ID}}/checklist/{{.ID}}" enctype="multipart/form-data" class="row-form">
+        {{if .DoneAt}}
+        <input type="hidden" name="done" value="0"><button class="btn btn-small btn-quiet" type="submit">Undo</button>
+        {{else}}
+        <input type="hidden" name="done" value="1">
+        {{if .NeedsFile}}<input type="file" name="file" accept="image/*,application/pdf" aria-label="Signed copy" class="file-small">{{end}}
+        <button class="btn btn-small" type="submit">Mark done</button>
+        {{end}}
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  {{if and (eq .Status "applicant") (eq .Done (len .Entries))}}
+  <form method="post" action="/people/{{$p.ID}}/tags" class="actions">
+    <input type="hidden" name="tag" value="{{$tag}}"><input type="hidden" name="status" value="active">
+    <button class="btn btn-primary" type="submit">All done: make {{$p.FirstName}} an active {{lower .Label}}</button>
+  </form>
+  {{end}}
+  {{end}}
+</section>
+{{end}}
+
+{{if $d.Animals}}
+<section class="card">
+  <h2>Animals</h2>
+  <ul class="rows">
+    {{range $d.Animals}}
+    <li class="row">
+      <a class="row-link" href="/animals/{{.ID}}">
+        {{template "minithumb" .AnimalRef}}
+        <span class="row-main"><span>
+          <strong>{{.DisplayName}}</strong> <small class="muted">{{.SpeciesName}}</small>
+          <small class="block muted">{{if eq .Relation "fostering"}}Fostering since {{day .On}}{{else if eq .Relation "fostered"}}Fostered {{day .On}} – {{day .Until}}{{else if eq .Relation "adopted"}}Adopted {{day .On}}{{else if eq .Relation "surrendered"}}Surrendered {{day .On}}{{else if eq .Relation "returned"}}Returned to them {{day .On}}{{else if eq .Relation "transferred"}}Transferred to them {{day .On}}{{else}}{{day .On}}{{end}}</small>
+        </span></span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+<section class="card">
+  <h2>Roles</h2>
+  {{if $p.Tags}}
+  <ul class="rows">
+    {{range $p.Tags}}
+    <li class="row">
+      <div class="row-main"><div><strong>{{tagLabel .Tag}}</strong><small class="muted block">since {{day .Since}}</small></div></div>
+      <form method="post" action="/people/{{$p.ID}}/tags" class="row-form">
+        <input type="hidden" name="tag" value="{{.Tag}}">
+        <select name="status" aria-label="Status">
+          {{$cur := .Status}}{{range $d.Statuses}}<option value="{{.Value}}"{{if eq .Value $cur}} selected{{end}}>{{.Label}}</option>{{end}}
+          <option value="">Remove this role</option>
+        </select>
+        <button class="btn btn-small" type="submit">Save</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  {{end}}
+  {{if $d.Missing}}
+  <form method="post" action="/people/{{$p.ID}}/tags" class="inline-form">
+    <label class="field grow"><span class="label">Add a role</span>
+      <select name="tag">{{range $d.Missing}}<option value="{{.Value}}">{{.Label}}</option>{{end}}</select></label>
+    <select name="status" aria-label="Status"><option value="active">Active</option><option value="applicant">Applicant</option></select>
+    <button class="btn" type="submit">Add</button>
+  </form>
+  {{end}}
+</section>
+{{end}}

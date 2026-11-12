@@ -209,17 +209,18 @@ func (a *App) parseTraitChoices(r *http.Request, sp store.Species) ([]store.Anim
 // --- intake / edit form ---
 
 type animalFormData struct {
-	Animal      store.Animal
-	IsNew       bool
-	Species     []store.Species
-	Locations   []store.Location
-	Sexes       []Option
-	Stages      []Option
-	IntakeTypes []Option
-	Conditions  []Option
-	Statuses    []Option
-	TraitFields traitFieldsData
-	WeightUnits []string
+	Animal       store.Animal
+	IsNew        bool
+	Species      []store.Species
+	Locations    []store.Location
+	Sexes        []Option
+	Stages       []Option
+	IntakeTypes  []Option
+	Conditions   []Option
+	Statuses     []Option
+	TraitFields  traitFieldsData
+	WeightUnits  []string
+	IntakePerson *store.Person
 }
 
 func (a *App) animalFormPage(w http.ResponseWriter, r *http.Request, status int, an store.Animal, isNew bool,
@@ -258,6 +259,14 @@ func (a *App) animalFormPage(w http.ResponseWriter, r *http.Request, status int,
 	d := animalFormData{Animal: an, IsNew: isNew, Species: species, Locations: locs, Sexes: sexOptions,
 		Stages: stageOptions, IntakeTypes: intakeTypes, Conditions: conditionOptions,
 		Statuses: statusOptions(store.InCareStatuses), WeightUnits: units.WeightUnits}
+	if pid := atoi64(form["intake_person"]); pid > 0 || an.IntakePersonID > 0 {
+		if pid == 0 {
+			pid = an.IntakePersonID
+		}
+		if p, err := a.store.PersonByID(ctx, pid); err == nil {
+			d.IntakePerson = &p
+		}
+	}
 	if speciesID > 0 {
 		if sp, err := a.store.SpeciesByID(ctx, speciesID); err == nil {
 			if d.TraitFields, err = a.buildTraitFields(r, sp, traits); err != nil {
@@ -309,7 +318,7 @@ func (a *App) parseAnimalForm(r *http.Request, an store.Animal, isNew bool, org 
 	keys := []string{"name", "species_id", "sex", "life_stage", "birth_date", "birth_estimated", "age_value", "age_unit",
 		"intake_date", "intake_type", "intake_condition", "intake_from", "intake_notes", "status", "location_id",
 		"alerts", "special_diet", "adoption_notes", "description", "skill_override", "feed_override", "fee",
-		"microchip", "alt_id", "weight", "weight_unit"}
+		"microchip", "alt_id", "weight", "weight_unit", "intake_person"}
 	form := map[string]string{}
 	for _, k := range keys {
 		form[k] = strings.TrimSpace(r.PostFormValue(k))
@@ -455,6 +464,10 @@ func (a *App) animalNewSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	an, sp, form, errs, weightG := a.parseAnimalForm(r, store.Animal{}, true, org)
+	from, problem := a.readPersonChoice(r, "intake_person")
+	if problem != "" {
+		errs["intake_person"] = problem
+	}
 	var traits []store.AnimalTrait
 	if sp.ID > 0 {
 		if traits, err = a.parseTraitChoices(r, sp); err != nil {
@@ -480,6 +493,15 @@ func (a *App) animalNewSubmit(w http.ResponseWriter, r *http.Request) {
 		if err := a.store.CopySpeciesRecurring(ctx, tx, id, sp.ID, an.IntakeDate, now); err != nil {
 			return err
 		}
+		if !from.Empty() {
+			pid, err := a.resolvePerson(r, tx, from, intakeTag(an.IntakeType), an.IntakeDate, u.ID)
+			if err != nil {
+				return err
+			}
+			if err := a.store.SetIntakePerson(ctx, tx, id, pid); err != nil {
+				return err
+			}
+		}
 		summary := fmt.Sprintf("Intake: %s, %s", labelOr(optionLabels(intakeTypes), an.IntakeType), sp.CommonName)
 		if err := a.store.AddAnimalEvent(ctx, tx, id, "intake", summary, u.ID, now); err != nil {
 			return err
@@ -499,6 +521,17 @@ func (a *App) animalNewSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	a.flash(w, r, fmt.Sprintf("Intake saved. %s is A-%05d.", sp.CommonName, id))
 	http.Redirect(w, r, fmt.Sprintf("/animals/%d", id), http.StatusSeeOther)
+}
+
+// intakeTag is the person tag implied by how an animal came in.
+func intakeTag(intakeType string) string {
+	switch intakeType {
+	case "owner_surrender", "returned":
+		return "surrenderer"
+	case "transfer_in":
+		return "partner"
+	}
+	return ""
 }
 
 func optionLabels(opts []Option) map[string]string {
@@ -553,6 +586,10 @@ func (a *App) animalEditSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	an, sp, form, errs, _ := a.parseAnimalForm(r, orig, false, org)
+	from, problem := a.readPersonChoice(r, "intake_person")
+	if problem != "" {
+		errs["intake_person"] = problem
+	}
 	var traits []store.AnimalTrait
 	if sp.ID > 0 {
 		if traits, err = a.parseTraitChoices(r, sp); err != nil {
@@ -572,6 +609,15 @@ func (a *App) animalEditSubmit(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := a.store.SetAnimalTraits(ctx, tx, an.ID, sp.ID, traits); err != nil {
 			return err
+		}
+		if !from.Empty() && from.ID != orig.IntakePersonID {
+			pid, err := a.resolvePerson(r, tx, from, intakeTag(an.IntakeType), an.IntakeDate, u.ID)
+			if err != nil {
+				return err
+			}
+			if err := a.store.SetIntakePerson(ctx, tx, an.ID, pid); err != nil {
+				return err
+			}
 		}
 		if orig.SpeciesID != an.SpeciesID {
 			if err := a.store.AddAnimalEvent(ctx, tx, an.ID, "edited", "Species changed to "+sp.CommonName, u.ID, now); err != nil {
@@ -598,6 +644,10 @@ func (a *App) animalStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	back := fmt.Sprintf("/animals/%d", an.ID)
 	status := r.PostFormValue("status")
+	if isLeftStatus(status) {
+		http.Redirect(w, r, fmt.Sprintf("/animals/%d/outcome", an.ID), http.StatusSeeOther)
+		return
+	}
 	if !validStatus(status) {
 		a.flash(w, r, "Pick a status.")
 		http.Redirect(w, r, back, http.StatusSeeOther)

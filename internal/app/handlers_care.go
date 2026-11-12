@@ -347,6 +347,10 @@ func (a *App) serveFile(w http.ResponseWriter, r *http.Request) {
 		a.notFound(w, r)
 		return
 	}
+	if f.OwnerType == "person" && !currentUser(r).Role.AtLeast(store.RoleStaff) {
+		a.notFound(w, r) // don't reveal personal documents exist
+		return
+	}
 	rel := f.Path
 	if r.URL.Query().Get("size") == "thumb" && f.ThumbPath != "" {
 		rel = f.ThumbPath

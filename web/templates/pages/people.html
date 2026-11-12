@@ -1,0 +1,45 @@
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head">
+  <h1>People</h1>
+  <a class="btn btn-primary" href="/people/new{{with $d.Tag}}?tag={{.}}{{end}}">Add a person</a>
+</header>
+<nav class="subnav" aria-label="Which people">
+  {{range $d.Tabs}}<a href="/people{{with .Value}}?tag={{.}}{{end}}"{{if eq .Value $d.Tag}} class="is-active" aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+</nav>
+<form method="get" action="/people" class="filters">
+  {{with $d.Tag}}<input type="hidden" name="tag" value="{{.}}">{{end}}
+  <label class="field grow"><span class="sr-only">Search</span>
+    <input type="search" name="q" value="{{$d.Query}}" placeholder="Search name, organization, phone, email"></label>
+  <button class="btn" type="submit">Search</button>
+</form>
+
+{{if $d.People}}
+<section class="card">
+  <ul class="rows">
+    {{range $d.People}}
+    <li class="row{{if not .Active}} is-inactive{{end}}">
+      <a class="row-link" href="/people/{{.ID}}">
+        <span class="avatar small" aria-hidden="true">{{initials .Name}}</span>
+        <span class="row-main"><span>
+          <strong>{{.Name}}</strong>
+          {{if .DoNotAdopt}}<span class="badge badge-danger">Do not adopt</span>{{end}}
+          {{if not .Active}}<span class="badge">Inactive</span>{{end}}
+          <small class="muted block">{{.Phone}}{{if and .Phone .Email}} · {{end}}{{.Email}}</small>
+        </span></span>
+        <span class="badges">{{range .Tags}}<span class="badge{{if eq .Status "applicant"}} badge-warn{{else if eq .Status "inactive"}}{{else}} badge-info{{end}}">{{tagLabel .Tag}}{{if eq .Status "applicant"}} (applicant){{end}}</span>{{end}}</span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{else}}
+<section class="card empty">
+  <div class="empty-icon">{{template "icon" "people"}}</div>
+  {{if $d.Query}}<h2>No matches</h2><p class="muted">Try another search.</p>
+  {{else}}<h2>No one here yet</h2>
+  <p class="muted">Volunteers, fosters, adopters, donors, the people who surrender animals, and partner rescues all live here, each with their own history.</p>
+  <a class="btn btn-primary" href="/people/new">Add a person</a>{{end}}
+</section>
+{{end}}
+{{end}}

@@ -1,0 +1,45 @@
+{{define "content"}}
+{{$d := .Data}}{{$a := $d.Animal}}
+<header class="page-head">
+  <div><h1>{{$a.DisplayName}} is leaving</h1><p class="muted">{{$a.Tag}} · {{$a.SpeciesName}}</p></div>
+</header>
+<form method="post" class="stack">
+  {{if $d.Warnings}}
+  <div class="alert alert-danger" role="alert">
+    <strong>Please check before continuing:</strong>
+    <ul>{{range $d.Warnings}}<li>{{.}}</li>{{end}}</ul>
+    <input type="hidden" name="confirm" value="1">
+    <p>If you've checked and want to go ahead anyway, press <em>Record outcome</em> again.</p>
+  </div>
+  {{end}}
+  {{if .Errors}}<div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>{{end}}
+
+  <section class="card stack">
+    <fieldset class="field">
+      <legend class="label">What happened?</legend>
+      {{range $d.Options}}<label class="choice"><input type="radio" name="outcome" value="{{.Value}}"{{if eq .Value $.Form.outcome}} checked{{end}}> {{.Label}}</label>{{end}}
+      {{with .Errors.outcome}}<span class="error">{{.}}</span>{{end}}
+    </fieldset>
+    <div class="grid-2">
+      <label class="field"><span class="label">Date</span><input type="date" name="date" value="{{.Form.date}}" max="{{$d.Today}}">
+        {{with .Errors.date}}<span class="error">{{.}}</span>{{end}}</label>
+      <label class="field"><span class="label">Adoption fee</span><span class="hint">Adoptions only. Prefilled from the animal's fee or the suggested fee.</span>
+        <input name="fee" value="{{.Form.fee}}" inputmode="decimal" placeholder="0.00">
+        {{with .Errors.fee}}<span class="error">{{.}}</span>{{end}}</label>
+    </div>
+  </section>
+
+  <section class="card stack">
+    {{template "personpicker" $d.Picker}}
+    {{with .Errors.person_id}}<span class="error">{{.}}</span>{{end}}
+  </section>
+
+  <section class="card stack">
+    <label class="field"><span class="label">Notes</span><textarea name="notes" rows="3" maxlength="2000">{{.Form.notes}}</textarea></label>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Record outcome</button>
+      <a class="btn btn-quiet" href="/animals/{{$a.ID}}">Cancel</a>
+    </div>
+  </section>
+</form>
+{{end}}

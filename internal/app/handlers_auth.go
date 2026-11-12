@@ -177,6 +177,22 @@ func (a *App) inviteSubmit(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		userID = id
+		// Everyone with a login is also a person, so shifts and onboarding can refer to them.
+		first, last, _ := strings.Cut(name, " ")
+		pid, err := a.store.CreatePerson(ctx, tx, store.Person{FirstName: first, LastName: strings.TrimSpace(last), Email: inv.Email}, now)
+		if err != nil {
+			return err
+		}
+		tag := "staff"
+		if inv.Role == store.RoleVolunteer {
+			tag = "volunteer"
+		}
+		if err := a.store.SetTag(ctx, tx, pid, tag, "active", now.Format("2006-01-02")); err != nil {
+			return err
+		}
+		if err := a.store.LinkUserPerson(ctx, tx, id, pid); err != nil {
+			return err
+		}
 		return a.store.Audit(ctx, tx, now, id, store.ActionCreate, "user", id,
 			fmt.Sprintf("Joined as %s from an invite", inv.Role.Label()))
 	})

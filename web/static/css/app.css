@@ -410,3 +410,13 @@ details.card > summary { cursor: pointer; }
 .skipbox > summary::-webkit-details-marker { display: none; }
 .skipbox[open] > form { margin-top: 8px; min-width: 240px; }
 .compact-edit { width: auto; }
+
+/* ---------- M6: people ---------- */
+.person-picker { gap: 8px; }
+.pick-results { display: flex; flex-direction: column; gap: 6px; }
+.pick-results:empty { display: none; }
+.new-person { margin-top: 10px; }
+.checklist-row.is-done strong { color: var(--muted); }
+.file-small { min-height: 38px !important; padding: 4px !important; max-width: 220px; }
+.grow-form { flex: 1 1 100%; }
+.grow-form input[name=label] { flex: 1 1 220px; width: auto; }

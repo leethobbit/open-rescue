@@ -9,7 +9,7 @@
     <p class="badges">
       <span class="badge badge-{{statusTone $a.Status}}">{{statusLabel $a.Status}}</span>
       {{if $a.Brumating}}<span class="badge">Brumating</span>{{end}}
-      <span class="muted small">{{with $a.LocationName}}{{.}}{{else}}No place set{{end}}</span>
+      <span class="muted small">{{with $a.Place}}{{.}}{{else}}No place set{{end}}</span>
     </p>
   </div>
 </header>
@@ -263,13 +263,14 @@
     <div><dt>Sex</dt><dd>{{optLabel sexes $a.Sex}}</dd></div>
     <div><dt>Age</dt><dd>{{with $d.Age}}{{.}}{{else}}{{if eq $a.LifeStage "juvenile"}}Young{{else}}Adult{{end}}{{end}}</dd></div>
     <div><dt>Arrived</dt><dd>{{day $a.IntakeDate}}<br><span class="muted small">{{optLabel intakeTypes $a.IntakeType}} · {{optLabel conditions $a.IntakeCondition}}</span></dd></div>
-    {{if and $d.CanEdit $a.IntakeFrom}}<div><dt>Came from</dt><dd>{{$a.IntakeFrom}}</dd></div>{{end}}
+    {{if and $d.CanEdit (or $a.IntakePersonID $a.IntakeFrom)}}<div><dt>Came from</dt><dd>{{if $a.IntakePersonID}}<a href="/people/{{$a.IntakePersonID}}">{{$a.IntakePersonName}}</a>{{if $a.IntakeFrom}}<br>{{end}}{{end}}{{$a.IntakeFrom}}</dd></div>{{end}}
+    {{if and $d.CanEdit $a.FosterPersonID}}<div><dt>Foster</dt><dd><a href="/people/{{$a.FosterPersonID}}">{{$a.FosterName}}</a></dd></div>{{end}}
     <div><dt>Experience needed</dt><dd>{{skillLabel $a.Skill}}</dd></div>
     {{if $a.FeeCents}}<div><dt>Adoption fee</dt><dd>{{money $a.FeeCents $.Org.Currency}}</dd></div>
     {{else if $d.SuggestedFee}}<div><dt>Suggested fee</dt><dd>{{money $d.SuggestedFee $.Org.Currency}}</dd></div>{{end}}
     {{with $a.Microchip}}<div><dt>Microchip</dt><dd class="mono">{{.}}</dd></div>{{end}}
     {{with $a.AltID}}<div><dt>Your ID</dt><dd class="mono">{{.}}</dd></div>{{end}}
-    {{with $a.OutcomeDate}}<div><dt>Left the rescue</dt><dd>{{day .}}{{with $a.OutcomeNotes}}<br><span class="muted small">{{.}}</span>{{end}}</dd></div>{{end}}
+    {{with $a.OutcomeDate}}<div><dt>Left the rescue</dt><dd>{{day .}}{{if and $d.CanEdit $a.OutcomePersonID}}<br><a href="/people/{{$a.OutcomePersonID}}">{{$a.OutcomePersonName}}</a>{{end}}{{if and $d.CanEdit $a.OutcomeFeeCents}} · {{money $a.OutcomeFeeCents $.Org.Currency}}{{end}}{{with $a.OutcomeNotes}}<br><span class="muted small">{{.}}</span>{{end}}</dd></div>{{end}}
   </dl>
   {{with $a.AdoptionNotes}}<p class="note"><strong>Adoption notes:</strong> {{.}}</p>{{end}}
   {{with $a.Description}}<p class="prewrap">{{.}}</p>{{end}}
@@ -315,6 +316,24 @@
     {{end}}
   </div>
 
+  {{if $a.InCare}}
+  {{if $a.FosterPersonID}}
+  <div class="inline-form">
+    <p class="grow">In foster with <a href="/people/{{$a.FosterPersonID}}"><strong>{{$a.FosterName}}</strong></a>.</p>
+    <form method="post" action="/animals/{{$a.ID}}/foster/end"><button class="btn" type="submit">Back from foster</button></form>
+  </div>
+  {{else}}
+  <details class="addbox">
+    <summary class="btn btn-small">Place in a foster home</summary>
+    <form method="post" action="/animals/{{$a.ID}}/foster" class="stack">
+      {{template "personpicker" (picker "foster_id" "Foster" "Search your fosters, or add someone new." nil true)}}
+      <div class="actions"><button class="btn btn-primary" type="submit">Place in foster</button></div>
+    </form>
+  </details>
+  {{end}}
+  {{end}}
+
+  {{if not $a.FosterPersonID}}
   <form method="post" action="/animals/{{$a.ID}}/move" class="inline-form">
     <label class="field grow"><span class="label">Move to</span>
       <select name="location_id">
@@ -323,19 +342,20 @@
       </select></label>
     <button class="btn" type="submit">Move</button>
   </form>
+  {{end}}
 
-  <form method="post" action="/animals/{{$a.ID}}/status" class="stack">
-    <label class="field"><span class="label">Status</span>
-      <select name="status" data-left-toggle="outcome-fields">
-        <optgroup label="In our care">{{range $d.InCareStatuses}}<option value="{{.Value}}"{{if eq .Value $a.Status}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>
-        <optgroup label="Left the rescue">{{range $d.LeftStatuses}}<option value="{{.Value}}" data-left{{if eq .Value $a.Status}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>
+  <form method="post" action="/animals/{{$a.ID}}/status" class="inline-form">
+    <label class="field grow"><span class="label">{{if $a.InCare}}Status{{else}}Bring back into our care as{{end}}</span>
+      <select name="status">
+        {{range $d.InCareStatuses}}<option value="{{.Value}}"{{if eq .Value $a.Status}} selected{{end}}>{{.Label}}</option>{{end}}
       </select></label>
-    <div id="outcome-fields" class="grid-2"{{if $a.InCare}} hidden{{end}}>
-      <label class="field"><span class="label">Date it left</span><input type="date" name="outcome_date" value="{{with $a.OutcomeDate}}{{.}}{{else}}{{$d.Today}}{{end}}" max="{{$d.Today}}"></label>
-      <label class="field"><span class="label">Notes</span><input name="outcome_notes" value="{{$a.OutcomeNotes}}" maxlength="2000"></label>
-    </div>
-    <div class="actions"><button class="btn" type="submit">Update status</button></div>
+    <button class="btn" type="submit">{{if $a.InCare}}Update status{{else}}Bring back{{end}}</button>
   </form>
+  {{if $a.InCare}}
+  <div class="actions">
+    <a class="btn btn-primary" href="/animals/{{$a.ID}}/outcome">Adoption, transfer or other outcome</a>
+  </div>
+  {{end}}
 
   {{if $d.CanDelete}}
   <details class="danger-zone">

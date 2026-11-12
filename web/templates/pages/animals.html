@@ -44,7 +44,7 @@
           {{if .AlertList}}<span class="badge badge-danger" title="{{range .AlertList}}{{.}}. {{end}}">⚠ Alert</span>{{end}}
           {{if .Brumating}}<span class="badge">Brumating</span>{{end}}
         </span>
-        <span class="muted small">{{with .LocationName}}{{.}}{{else}}No place set{{end}}{{with .LastFedAt}} · fed {{since . $.Org.TimeZone}}{{end}}</span>
+        <span class="muted small">{{with .Place}}{{.}}{{else}}No place set{{end}}{{with .LastFedAt}} · fed {{since . $.Org.TimeZone}}{{end}}</span>
       </span>
     </a>
   </li>

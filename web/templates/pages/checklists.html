@@ -1,0 +1,28 @@
+{{define "content"}}
+<header class="page-head"><h1>Settings</h1></header>
+{{template "settingsnav" .}}
+<p class="muted">The steps each new volunteer, foster and adopter goes through. Tick them off on the person's page; steps marked "needs a file" ask for a photo or PDF of the signed paper.</p>
+{{range .Data.Groups}}
+<section class="card">
+  <h2>{{.Label}}</h2>
+  <ul class="rows">
+    {{range .Items}}
+    <li class="row{{if not .Active}} is-inactive{{end}}">
+      <form method="post" action="/settings/checklists/{{.ID}}" class="row-form grow-form">
+        <input name="label" value="{{.Label}}" maxlength="120" aria-label="Step">
+        <label class="choice compact"><input type="checkbox" name="needs_file" value="1"{{if .NeedsFile}} checked{{end}}> Needs a file</label>
+        <label class="choice compact"><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> In use</label>
+        <button class="btn btn-small" type="submit">Save</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  <form method="post" action="/settings/checklists" class="inline-form">
+    <input type="hidden" name="tag" value="{{.Tag}}">
+    <label class="field grow"><span class="label">Add a step</span><input name="label" maxlength="120" placeholder="For example: Background check"></label>
+    <label class="choice compact"><input type="checkbox" name="needs_file" value="1"> Needs a file</label>
+    <button class="btn" type="submit">Add</button>
+  </form>
+</section>
+{{end}}
+{{end}}
