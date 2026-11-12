@@ -1,0 +1,22 @@
+{{define "content"}}
+<header class="page-head"><h1>Settings</h1></header>
+{{template "settingsnav" .}}
+
+<form method="post" action="/settings/paperwork" class="card stack">
+  <h2>Printed paperwork</h2>
+  <p class="muted">Used on care sheets, adoption records and thank-you letters. Print them from an animal's page or a donation.</p>
+  <label class="field"><span class="label">Mailing address</span>
+    <span class="hint">Printed under your rescue's name at the top of every page.</span>
+    <textarea name="org_address" rows="3" maxlength="400">{{.Form.org_address}}</textarea>
+    {{with .Errors.org_address}}<span class="error">{{.}}</span>{{end}}</label>
+  <label class="field"><span class="label">Adoption agreement</span>
+    <span class="hint">These fill in by themselves: {adopter} {animal} {tag} {species} {rescue} {date} {fee}. Leave a blank line between paragraphs.
+      This wording is a starting point, not legal advice; have someone who knows your local law look it over.</span>
+    <textarea name="adoption_template" rows="18" maxlength="8000">{{.Form.adoption_template}}</textarea>
+    {{with .Errors.adoption_template}}<span class="error">{{.}}</span>{{end}}</label>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <button class="btn btn-quiet" type="submit" name="reset" value="1" data-confirm="Replace your agreement with the original wording?">Put back the original wording</button>
+  </div>
+</form>
+{{end}}

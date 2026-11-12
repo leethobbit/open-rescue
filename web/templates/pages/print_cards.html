@@ -1,0 +1,34 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="no-print letter-tools">
+  <a class="btn btn-quiet" href="{{$d.Back}}">← Back</a>
+  <button class="btn btn-primary" type="button" data-print>Print</button>
+  <span class="muted small">{{len $d.Cards}} card{{if ne (len $d.Cards) 1}}s{{end}}. Cut along the dashed lines.</span>
+</div>
+{{if $d.Truncated}}<div class="alert alert-info no-print" role="status">Only the first {{len $d.Cards}} animals are shown. Pick a room or species on the Animals page to print the rest.</div>{{end}}
+{{if not $d.Cards}}
+<div class="card empty no-print"><p>No animals match these filters, so there are no cards to print.</p></div>
+{{end}}
+<div class="cards-sheet">
+  {{range $d.Cards}}{{$a := .Animal}}
+  <article class="encl-card">
+    <header class="encl-head">
+      <strong class="encl-name">{{$a.DisplayName}}</strong>
+      <span class="encl-tag">{{$a.Tag}}</span>
+    </header>
+    <p class="encl-species">{{$a.SpeciesName}}{{with .Morph}} · {{.}}{{end}}</p>
+    <p class="encl-feed">
+      {{with .FeedEvery}}Feed every <strong>{{.}} day{{if ne . 1}}s{{end}}</strong>{{else}}Feeding: see care notes{{end}}{{with .Foods}} · {{range $i, $f := .}}{{if $i}}, {{end}}{{$f}}{{end}}{{end}}
+    </p>
+    {{with $a.SpecialDiet}}<p class="encl-feed">Diet: {{.}}</p>{{end}}
+    {{if or .Venomous $a.AlertList}}
+    <ul class="encl-alerts">
+      {{if .Venomous}}<li>Venomous</li>{{end}}
+      {{range $a.AlertList}}<li>{{.}}</li>{{end}}
+    </ul>
+    {{end}}
+    <footer class="encl-foot">{{with $a.Place}}{{.}} · {{end}}In since {{day $a.IntakeDate}}</footer>
+  </article>
+  {{end}}
+</div>
+{{end}}

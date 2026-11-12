@@ -32,6 +32,13 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
+	return newHarnessWith(t, nil)
+}
+
+// newHarnessWith lets a test prepare the store and config before the app
+// starts (demo mode needs its data in place first).
+func newHarnessWith(t *testing.T, prepare func(st *store.Store, cfg *Config)) *harness {
+	t.Helper()
 	ctx := context.Background()
 	d, err := db.Open(ctx, filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
@@ -51,9 +58,13 @@ func newHarness(t *testing.T) *harness {
 	if _, err := st.SyncLibrary(ctx, lib, hash, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	a, err := New(ctx, st, auth.Hasher{Iterations: 1000}, log, Config{SetupCode: testSetupCode, DataDir: dataDir,
+	cfg := Config{SetupCode: testSetupCode, DataDir: dataDir,
 		Backups: &backup.Manager{DB: d, Dir: filepath.Join(dataDir, "backups"), FilesDir: filepath.Join(dataDir, "files"),
-			Keep: 14, Log: log, Now: time.Now}}, lib)
+			Keep: 14, Log: log, Now: time.Now}}
+	if prepare != nil {
+		prepare(st, &cfg)
+	}
+	a, err := New(ctx, st, auth.Hasher{Iterations: 1000}, log, cfg, lib)
 	if err != nil {
 		t.Fatal(err)
 	}

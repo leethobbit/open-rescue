@@ -39,8 +39,10 @@ func TestTreatmentDosesOnTodayGiveSkipStop(t *testing.T) {
 	// A volunteer gives the first dose from Today; a second tap doesn't double-count.
 	expect(t, h.post(vol, "/doses/"+id(doses[0].ID)+"/give", url.Values{"return": {"today"}}), http.StatusSeeOther, "/#meds")
 	expect(t, h.post(vol, "/doses/"+id(doses[0].ID)+"/give", url.Values{"return": {"today"}}), http.StatusSeeOther, "/#meds")
-	if r := h.get(vol, "/"); strings.Contains(section(r.body, "meds"), "Baytril") {
-		t.Error("given dose still listed on Today (the next is 12 hours away)")
+	// Check the given dose by ID: before local noon the next dose (12 hours
+	// later) is still due today, so "Baytril" can rightly still be listed.
+	if r := h.get(vol, "/"); strings.Contains(section(r.body, "meds"), "/doses/"+id(doses[0].ID)+"/give") {
+		t.Error("given dose still listed on Today")
 	}
 	expect(t, h.post(vol, "/doses/"+id(doses[1].ID)+"/skip", url.Values{"note": {"Refused the syringe"}}), http.StatusSeeOther, "")
 	ts, _ = h.app.store.TreatmentsFor(ctx, an)

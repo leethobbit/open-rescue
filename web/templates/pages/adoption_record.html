@@ -1,0 +1,67 @@
+{{define "content"}}
+{{$d := .Data}}{{$a := $d.Animal}}{{$s := $d.Species}}
+<div class="no-print letter-tools">
+  <a class="btn btn-quiet" href="/animals/{{$a.ID}}">← Back</a>
+  <button class="btn btn-primary" type="button" data-print>Print</button>
+  <a class="btn btn-quiet" href="/animals/{{$a.ID}}/care-sheet">Care sheet</a>
+  {{if isAdmin .User}}<a class="btn btn-quiet" href="/settings/paperwork">Change the wording</a>{{end}}
+</div>
+{{if $d.Problems}}
+<div class="alert alert-info no-print" role="status">
+  <strong>Before you print:</strong>
+  <ul>{{range $d.Problems}}<li>{{.}}</li>{{end}}</ul>
+</div>
+{{end}}
+<article class="sheet">
+  <header class="sheet-head">
+    <div class="sheet-from">
+      <strong class="sheet-org">{{.Org.Name}}</strong>
+      {{range $d.OrgAddress}}<span>{{.}}</span>{{end}}
+    </div>
+    <div class="sheet-kind"><span>Adoption record</span><span>{{$a.Tag}}</span></div>
+  </header>
+
+  <div class="sheet-cols">
+    <section>
+      <h2>The animal</h2>
+      <dl class="sheet-facts">
+        <div><dt>Name</dt><dd>{{$a.DisplayName}}</dd></div>
+        <div><dt>Species</dt><dd>{{$s.CommonName}}{{with $s.ScientificName}} (<em>{{.}}</em>){{end}}</dd></div>
+        {{with $d.Morph}}<div><dt>{{if eq $s.VariantKind "morph"}}Morph{{else if eq $s.VariantKind "locality"}}Locality{{else}}Breed{{end}}</dt><dd>{{.}}</dd></div>{{end}}
+        {{with $a.Sex}}<div><dt>Sex</dt><dd>{{optLabel (sexes) .}}</dd></div>{{end}}
+        {{with $d.Age}}<div><dt>Age</dt><dd>{{.}}</dd></div>{{end}}
+        {{with $a.Microchip}}<div><dt>Microchip</dt><dd>{{.}}</dd></div>{{end}}
+        <div><dt>With us since</dt><dd>{{day $a.IntakeDate}}</dd></div>
+      </dl>
+    </section>
+    <section>
+      <h2>The adopter</h2>
+      {{if $d.AdopterLines}}
+      <address class="sheet-address">{{range $d.AdopterLines}}<span>{{.}}</span>{{end}}</address>
+      {{else}}
+      <dl class="sheet-fill">
+        <div><dt>Name</dt><dd></dd></div>
+        <div><dt>Address</dt><dd></dd></div>
+        <div><dt></dt><dd></dd></div>
+        <div><dt>Phone</dt><dd></dd></div>
+        <div><dt>Email</dt><dd></dd></div>
+      </dl>
+      {{end}}
+      <dl class="sheet-facts">
+        <div><dt>Adoption date</dt><dd>{{$d.Date}}</dd></div>
+        <div><dt>Adoption fee</dt><dd>{{$d.Fee}}</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <section>
+    <h2>Agreement</h2>
+    {{range $d.Paragraphs}}<p class="prewrap">{{.}}</p>{{end}}
+  </section>
+
+  <div class="signatures">
+    <div><span class="sign-line"></span><span class="sign-line"></span><span>Adopter's signature</span><span>Date</span></div>
+    <div><span class="sign-line"></span><span class="sign-line"></span><span>For {{.Org.Name}}</span><span>Date</span></div>
+  </div>
+</article>
+{{end}}

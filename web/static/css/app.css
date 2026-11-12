@@ -439,7 +439,12 @@ details.card > summary { cursor: pointer; }
 .cal-none { margin: 0 0 4px; }
 .cal-row .row-link { display: flex; align-items: flex-start; gap: 12px; flex: 1 1 260px; min-width: 0; }
 .cal-time { flex: none; width: 9.5rem; font-weight: 600; font-size: 0.9rem; padding-top: 2px; font-variant-numeric: tabular-nums; }
-@media (max-width: 520px) { .cal-row .row-link { flex-direction: column; gap: 2px; } .cal-time { width: auto; color: var(--muted); } }
+@media (max-width: 520px) {
+  .cal-row .row-link { flex-direction: column; gap: 2px; }
+  /* In a column, a flex-basis is a height: keep each part its natural size. */
+  .cal-row .row-link > * { flex: none; }
+  .cal-time { width: auto; color: var(--muted); }
+}
 .cal-row { border-left: 4px solid transparent; padding-left: 10px; }
 .kind-shift { border-left-color: var(--primary); }
 .kind-event { border-left-color: #7c5cc4; }
@@ -498,7 +503,7 @@ details.card > summary { cursor: pointer; }
 /* Thank-you letter. */
 .print-body { background: var(--surface-2); }
 .print-main { max-width: 760px; margin: 0 auto; padding: 16px; }
-.letter-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.letter-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
 .letter { background: #fff; color: #111; padding: 56px 64px; border-radius: var(--radius-sm); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; line-height: 1.55; }
 .letter p { margin: 0 0 1em; }
@@ -571,3 +576,71 @@ table.data { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-va
 table.data th, table.data td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
 table.data th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 table.data .num { text-align: right; }
+
+/* ---------- M10: demo, printables, help ---------- */
+.demo-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
+  padding: 6px 16px; background: var(--warn-soft); color: var(--text); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.demo-banner .btn-link { padding: 4px 0; color: var(--warn); font-weight: 600; }
+.demo-roles { display: grid; gap: 10px; }
+.demo-role { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; cursor: pointer; }
+.demo-role:hover { border-color: var(--primary); background: var(--primary-soft); }/* Printables: care sheet, adoption record, enclosure cards. Paper colors in both themes, like the letter. */
+.sheet { background: #fff; color: #111; padding: 40px 48px; border-radius: var(--radius-sm); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  font-size: 0.98rem; line-height: 1.45; }
+.sheet h1 { font-size: 1.7rem; margin-bottom: 2px; }
+.sheet h2 { font-size: 1.05rem; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #ccc; }
+.sheet h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+.sheet-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding-bottom: 12px;
+  border-bottom: 2px solid #111; margin-bottom: 18px; }
+.sheet-from, .sheet-kind, .sheet-address { display: flex; flex-direction: column; font-style: normal; }
+.sheet-org { font-size: 1.15rem; }
+.sheet-kind { text-align: right; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem; }
+.sheet-kind span + span { font-weight: 400; text-transform: none; letter-spacing: 0; color: #555; }
+.sheet-animal { display: flex; gap: 20px; align-items: flex-start; }
+.sheet-animal > div { flex: 1; min-width: 0; }
+.sheet-photo { width: 160px; height: 160px; object-fit: cover; border-radius: 6px; flex: none; }
+.sheet-species { color: #444; margin-bottom: 8px; }
+.sheet-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; margin: 0 0 8px; }
+.sheet-facts dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #555; }
+.sheet-facts dd { margin: 0; }
+.sheet-warn { border: 2px solid #b42318; padding: 8px 12px; border-radius: 6px; margin: 14px 0; }
+.sheet-warn ul { margin: 4px 0 0; padding-left: 20px; }
+.sheet-table { border-collapse: collapse; width: 100%; max-width: 420px; font-size: 0.92rem; }
+.sheet-table th, .sheet-table td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid #ddd; }
+.sheet-foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 0.88rem; color: #333; }
+.sheet-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+.sheet-fill { display: grid; gap: 16px; margin: 4px 0 14px; }
+.sheet-fill div { display: flex; gap: 8px; align-items: flex-end; }
+.sheet-fill dt { font-size: 0.85rem; min-width: 64px; }
+.sheet-fill dd { flex: 1; margin: 0; border-bottom: 1px solid #111; height: 1.3em; }
+.signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 44px; break-inside: avoid; }
+.signatures > div { display: grid; grid-template-columns: 2fr 1fr; column-gap: 12px; font-size: 0.8rem; color: #444; }
+.sign-line { border-bottom: 1px solid #111; height: 40px; }
+@media (max-width: 640px) {
+  .sheet { padding: 22px 18px; }
+  .sheet-cols, .signatures { grid-template-columns: 1fr; }
+  .sheet-animal { flex-direction: column; align-items: stretch; }
+  .sheet-photo { width: 100%; height: auto; max-height: 280px; }
+}
+/* Enclosure cards: two across, four down on letter/A4; cut on the dashed lines. */
+.cards-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; page: cards; }
+.encl-card { background: #fff; color: #111; border: 1.5px dashed #888; border-radius: 6px; padding: 12px 14px; min-height: 2.3in;
+  display: flex; flex-direction: column; gap: 4px; break-inside: avoid; }
+.encl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.encl-name { font-size: 1.4rem; line-height: 1.15; }
+.encl-tag { font-family: var(--mono); font-size: 0.9rem; flex: none; }
+.encl-species, .encl-feed { margin: 0; font-size: 0.92rem; }
+.encl-alerts { list-style: none; margin: 4px 0 0; padding: 4px 8px; border: 2px solid #b42318; border-radius: 4px; font-weight: 700; font-size: 0.88rem; }
+.encl-alerts li::before { content: "⚠ "; }
+.encl-foot { margin-top: auto; padding-top: 4px; font-size: 0.78rem; color: #555; }
+@media print {
+  .sheet { box-shadow: none; padding: 0; border-radius: 0; }
+  /* One dashed line between cards: the sheet draws the top and left edges, each card its right and bottom. */
+  .cards-sheet { grid-template-columns: 1fr 1fr; gap: 0; border-top: 1.5px dashed #888; border-left: 1.5px dashed #888; }
+  .encl-card { border-radius: 0; border-width: 0 1.5px 1.5px 0; height: 2.45in; min-height: 0; overflow: hidden; }
+  .sheet-warn, .encl-alerts { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+@page cards { margin: 1cm; }.help-toc ul { columns: 2 220px; margin: 0; padding: 0; list-style: none; }
+.help-toc li { margin: 2px 0; }
+.help ul { margin: 0; padding-left: 20px; }
+.help li + li { margin-top: 6px; }

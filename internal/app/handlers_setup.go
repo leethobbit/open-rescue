@@ -220,8 +220,49 @@ func (a *App) setupLocationsSubmit(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	a.flash(w, r, "You're all set. Welcome to Open Rescue!")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/setup/team", http.StatusSeeOther)
+}
+
+// Step 5 (optional): invite the team. Each invite shows its link right away,
+// so the admin can text it, then invite the next person or finish.
+
+type setupTeamData struct {
+	RoleOptions []Option
+	NewLink     string
+	NewLinkFor  string
+	Invited     []store.Invite
+}
+
+func (a *App) setupTeamPage(w http.ResponseWriter, r *http.Request, status int, d setupTeamData, form, errs map[string]string) {
+	inv, err := a.store.PendingInvites(r.Context(), a.now())
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	d.RoleOptions, d.Invited = roleOptions, inv
+	a.render(w, r, status, "setup_team", Page{Title: "Invite your team", Data: d, Form: form, Errors: errs})
+}
+
+func (a *App) setupTeamForm(w http.ResponseWriter, r *http.Request) {
+	a.setupTeamPage(w, r, http.StatusOK, setupTeamData{}, nil, nil)
+}
+
+func (a *App) setupTeamSubmit(w http.ResponseWriter, r *http.Request) {
+	if r.PostFormValue("finish") == "1" {
+		a.flash(w, r, "You're all set. Welcome to Open Rescue!")
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	link, form, errs, err := a.createInvite(r)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if len(errs) > 0 {
+		a.setupTeamPage(w, r, http.StatusUnprocessableEntity, setupTeamData{}, form, errs)
+		return
+	}
+	a.setupTeamPage(w, r, http.StatusOK, setupTeamData{NewLink: link, NewLinkFor: form["email"]}, nil, nil)
 }
 
 func orgToForm(o store.Org) map[string]string {

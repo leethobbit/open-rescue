@@ -22,6 +22,7 @@
       </nav>
       <div class="sidebar-foot">
         {{if isAdmin .User}}<a href="/settings" class="nav-item{{if eq .Active "settings"}} is-active{{end}}"{{if eq .Active "settings"}} aria-current="page"{{end}}>{{template "icon" "gear"}}<span>Settings</span></a>{{end}}
+        <a href="/help" class="nav-item{{if eq .Active "help"}} is-active{{end}}"{{if eq .Active "help"}} aria-current="page"{{end}}>{{template "icon" "help"}}<span>Help</span></a>
         <a class="me" href="/account">
           <span class="avatar" aria-hidden="true">{{initials .User.DisplayName}}</span>
           <span class="me-text"><strong>{{.User.DisplayName}}</strong><small>{{roleLabel .User.Role}}</small></span>
@@ -32,6 +33,12 @@
     </aside>
 
     <div class="main-col">
+      {{if .Demo}}
+      <div class="demo-banner" role="note">
+        <span><strong>Demo</strong> · {{lower (roleLabel .User.Role)}} · made-up data</span>
+        <form method="post" action="/logout"><button class="btn-link" type="submit">Switch role</button></form>
+      </div>
+      {{end}}
       <header class="topbar">
         <a class="brand" href="/">
           <span class="brand-mark">{{template "icon" "paw"}}</span>
@@ -40,6 +47,7 @@
         <span class="topbar-actions">
           {{if isAdmin .User}}<a class="icon-btn{{if eq .Active "reports"}} is-active{{end}}" href="/reports" aria-label="Reports">{{template "icon" "chart"}}</a>{{end}}
           {{if isAdmin .User}}<a class="icon-btn{{if eq .Active "settings"}} is-active{{end}}" href="/settings" aria-label="Settings">{{template "icon" "gear"}}</a>{{end}}
+          <a class="icon-btn{{if eq .Active "help"}} is-active{{end}}" href="/help" aria-label="Help">{{template "icon" "help"}}</a>
           <a class="avatar" href="/account" aria-label="Your account">{{initials .User.DisplayName}}</a>
         </span>
       </header>

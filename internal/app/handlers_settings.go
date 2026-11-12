@@ -85,11 +85,14 @@ func (a *App) linkFor(r *http.Request, token string) string {
 	return fmt.Sprintf("%s://%s/invite/%s", scheme, r.Host, token)
 }
 
-func (a *App) teamInvite(w http.ResponseWriter, r *http.Request) {
+// createInvite validates the invite form and makes a one-time link. With
+// form errors it returns them (and no link); err is for server failures.
+func (a *App) createInvite(r *http.Request) (link string, form, errs map[string]string, err error) {
 	ctx := r.Context()
 	email := store.NormalizeEmail(r.PostFormValue("email"))
 	role := store.Role(r.PostFormValue("role"))
-	errs := map[string]string{}
+	form = map[string]string{"email": email, "role": string(role)}
+	errs = map[string]string{}
 	if !strings.Contains(email, "@") {
 		errs["email"] = "Enter the email address they'll sign in with."
 	} else if _, err := a.store.UserByEmail(ctx, email); err == nil {
@@ -98,21 +101,12 @@ func (a *App) teamInvite(w http.ResponseWriter, r *http.Request) {
 	if !role.Valid() {
 		errs["role"] = "Pick a role."
 	}
-	d, err := a.teamPageData(r)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
 	if len(errs) > 0 {
-		a.render(w, r, http.StatusUnprocessableEntity, "team", Page{Title: "Team", Active: "settings", Sub: "team", Data: d,
-			Errors: errs, Form: map[string]string{"email": email, "role": string(role)}})
-		return
+		return "", form, errs, nil
 	}
-
 	token, hash, err := auth.NewToken()
 	if err != nil {
-		a.serverError(w, r, err)
-		return
+		return "", form, nil, err
 	}
 	u := currentUser(r)
 	now := a.now()
@@ -125,15 +119,26 @@ func (a *App) teamInvite(w http.ResponseWriter, r *http.Request) {
 		return a.store.Audit(ctx, tx, now, u.ID, store.ActionCreate, "invite", id,
 			fmt.Sprintf("Invited %s as %s", email, role.Label()))
 	})
+	return a.linkFor(r, token), form, nil, err
+}
+
+func (a *App) teamInvite(w http.ResponseWriter, r *http.Request) {
+	link, form, errs, err := a.createInvite(r)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
-	if d, err = a.teamPageData(r); err != nil {
+	d, err := a.teamPageData(r)
+	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
-	d.NewLink, d.NewLinkFor, d.NewLinkKind = a.linkFor(r, token), email, store.InviteKindInvite
+	if len(errs) > 0 {
+		a.render(w, r, http.StatusUnprocessableEntity, "team", Page{Title: "Team", Active: "settings", Sub: "team", Data: d,
+			Errors: errs, Form: form})
+		return
+	}
+	d.NewLink, d.NewLinkFor, d.NewLinkKind = link, form["email"], store.InviteKindInvite
 	a.render(w, r, http.StatusOK, "team", Page{Title: "Team", Active: "settings", Sub: "team", Data: d})
 }
 

@@ -89,6 +89,38 @@ func TestSeedFillsAnEmptyRescueOnce(t *testing.T) {
 	}
 }
 
+func TestStartMakesAReadyDemoRescue(t *testing.T) {
+	ctx := context.Background()
+	st := newStore(t)
+	now := time.Date(2026, 11, 11, 15, 0, 0, 0, time.UTC)
+	ids, err := Start(ctx, st, now, 3, "not-a-real-hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	org, _ := st.Org(ctx)
+	if !org.SetupDone() || org.Name != "Demo Reptile Rescue" {
+		t.Errorf("setup not finished: %+v", org)
+	}
+	for _, l := range Logins {
+		u, err := st.UserByID(ctx, ids[l.Role])
+		if err != nil || u.Role != l.Role || !u.Active {
+			t.Errorf("%s login: %+v %v", l.Role, u, err)
+		}
+	}
+	// The volunteer login has shifts coming up, so "My shifts" isn't empty.
+	pid, err := st.PersonIDForUser(ctx, ids[store.RoleVolunteer])
+	if err != nil || pid == 0 {
+		t.Fatalf("volunteer login has no person: %v", err)
+	}
+	upcoming, err := st.PersonShifts(ctx, pid, now, now.AddDate(0, 1, 0), false, 10)
+	if err != nil || len(upcoming) == 0 {
+		t.Errorf("volunteer has %d upcoming shifts (%v)", len(upcoming), err)
+	}
+	if _, err := Start(ctx, st, now, 3, "x"); !errors.Is(err, ErrNotFresh) {
+		t.Errorf("second start = %v, want ErrNotFresh", err)
+	}
+}
+
 func TestSeedIsDeterministic(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 11, 11, 15, 0, 0, 0, time.UTC)

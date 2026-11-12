@@ -16,8 +16,9 @@
   {{if $d.Stale}}<p class="reason">No backup in the last two days. Check that Open Rescue keeps running, and that the backup folder still exists.</p>{{end}}
   <form method="post" action="/settings/backups" class="actions">
     <button class="btn btn-primary" type="submit">Back up now</button>
-    <a class="btn" href="/settings/backups/export">Download everything (database + photos)</a>
+    <a class="btn" href="/settings/backups/export">Download all your data</a>
   </form>
+  <p class="muted small">"Download all your data" is a zip with a spreadsheet for every list (animals, care log, people, money, shifts and more), all photos and documents, and the database itself. Your data is yours: you can take it to a spreadsheet or another program at any time.</p>
 </section>
 
 <section class="card">

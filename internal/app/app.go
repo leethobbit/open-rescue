@@ -33,6 +33,10 @@ type Config struct {
 	DataDir string
 	// Backups manages database backups; nil disables the Backups page.
 	Backups *backup.Manager
+	// Demo runs against throwaway sample data: sign-in is a button per role
+	// (DemoUsers), and uploads, invites and backups are switched off.
+	Demo      bool
+	DemoUsers map[store.Role]int64
 }
 
 const (
@@ -122,6 +126,9 @@ func (a *App) Handler() http.Handler {
 
 	mux.HandleFunc("GET /login", a.loginForm)
 	mux.HandleFunc("POST /login", a.loginSubmit)
+	if a.cfg.Demo {
+		mux.HandleFunc("POST /demo/login", a.demoLogin)
+	}
 	mux.HandleFunc("POST /logout", a.logout)
 	mux.HandleFunc("GET /invite/{token}", a.inviteForm)
 	mux.HandleFunc("POST /invite/{token}", a.inviteSubmit)
@@ -139,6 +146,7 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /settings/team/{id}/reset", a.require(store.RoleAdmin, a.teamReset))
 	mux.Handle("GET /settings/activity", a.require(store.RoleAdmin, a.activityPage))
 	mux.Handle("GET /about", a.require(store.RoleVolunteer, a.aboutPage))
+	mux.Handle("GET /help", a.require(store.RoleVolunteer, a.helpPage))
 	mux.Handle("GET /settings/backups", a.require(store.RoleAdmin, a.backupsPage))
 	mux.Handle("POST /settings/backups", a.require(store.RoleAdmin, a.backupNow))
 	mux.Handle("GET /settings/backups/download/{name}", a.require(store.RoleAdmin, a.backupDownload))
@@ -149,6 +157,8 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /setup/species", a.require(store.RoleAdmin, a.setupSpeciesSubmit))
 	mux.Handle("GET /setup/locations", a.require(store.RoleAdmin, a.setupLocationsForm))
 	mux.Handle("POST /setup/locations", a.require(store.RoleAdmin, a.setupLocationsSubmit))
+	mux.Handle("GET /setup/team", a.require(store.RoleAdmin, a.setupTeamForm))
+	mux.Handle("POST /setup/team", a.require(store.RoleAdmin, a.setupTeamSubmit))
 	mux.Handle("GET /species/{id}", a.require(store.RoleVolunteer, a.speciesPage))
 	mux.Handle("GET /settings/species", a.require(store.RoleAdmin, a.speciesList))
 	mux.Handle("GET /settings/species/library", a.require(store.RoleAdmin, a.speciesLibraryForm))
@@ -248,9 +258,20 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /reports/{page}", a.require(store.RoleAdmin, a.reportsPage))
 	mux.Handle("GET /reports/{page}/csv/{section}", a.require(store.RoleAdmin, a.reportCSV))
 
+	// M10: printables, setup step 5, help.
+	mux.Handle("GET /animals/{id}/care-sheet", a.require(store.RoleVolunteer, a.careSheet))
+	mux.Handle("GET /animals/{id}/card", a.require(store.RoleVolunteer, a.enclosureCard))
+	mux.Handle("GET /animals/cards", a.require(store.RoleVolunteer, a.enclosureCards))
+	mux.Handle("GET /animals/{id}/adoption-record", a.require(store.RoleStaff, a.adoptionRecord))
+	mux.Handle("GET /settings/paperwork", a.require(store.RoleAdmin, a.paperworkSettings))
+	mux.Handle("POST /settings/paperwork", a.require(store.RoleAdmin, a.paperworkSettingsSubmit))
+
 	mux.HandleFunc("/", a.notFound)
 
 	var h http.Handler = mux
+	if a.cfg.Demo {
+		h = a.demoGuard(h)
+	}
 	h = a.setupGate(h)
 	h = a.loadSession(h)
 	h = http.NewCrossOriginProtection().Handler(h)
@@ -276,6 +297,11 @@ type aboutData struct {
 
 func (a *App) aboutPage(w http.ResponseWriter, r *http.Request) {
 	a.render(w, r, http.StatusOK, "about", Page{Title: "About Open Rescue", Data: aboutData{version.Get()}})
+}
+
+// helpPage is the user guide, trimmed to what the reader's role can do.
+func (a *App) helpPage(w http.ResponseWriter, r *http.Request) {
+	a.render(w, r, http.StatusOK, "help", Page{Title: "Help", Active: "help"})
 }
 
 // PurgeSessionsLoop deletes expired sessions hourly until ctx is done.

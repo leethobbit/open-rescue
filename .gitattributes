@@ -5,3 +5,6 @@
 web/static/vendor/** -text -diff
 *.png binary
 *.ico binary
+
+# cmd.exe scripts need CRLF.
+*.cmd text eol=crlf

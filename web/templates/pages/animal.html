@@ -309,6 +309,15 @@
   {{end}}
 </section>
 
+<section class="card">
+  <h2>Print</h2>
+  <div class="actions">
+    <a class="btn" href="/animals/{{$a.ID}}/care-sheet">{{template "icon" "print"}}<span>Care sheet</span></a>
+    <a class="btn" href="/animals/{{$a.ID}}/card">{{template "icon" "print"}}<span>Enclosure card</span></a>
+    {{if $d.CanEdit}}<a class="btn" href="/animals/{{$a.ID}}/adoption-record">{{template "icon" "print"}}<span>Adoption record</span></a>{{end}}
+  </div>
+</section>
+
 {{if $d.CanEdit}}
 <section class="card stack">
   <h2>Manage</h2>

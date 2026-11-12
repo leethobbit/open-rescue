@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -93,10 +94,50 @@ func TestZipContainsDatabaseAndFiles(t *testing.T) {
 	for _, f := range zr.File {
 		names[f.Name] = true
 	}
-	for _, want := range []string{"openrescue.db", "README.txt", "files/animals/1/a.jpg"} {
+	for _, want := range []string{"openrescue.db", "README.txt", "files/animals/1/a.jpg",
+		"spreadsheets/settings.csv", "spreadsheets/animals.csv", "spreadsheets/ledger.csv", "spreadsheets/users.csv"} {
 		if !names[want] {
 			t.Errorf("zip missing %s (has %v)", want, names)
 		}
+	}
+	if names["spreadsheets/sessions.csv"] || names["spreadsheets/schema_migrations.csv"] {
+		t.Error("sessions and migrations are internal and stay out of the spreadsheets")
+	}
+}
+
+func TestSpreadsheetsAreSafeAndSecretFree(t *testing.T) {
+	m, d := setup(t)
+	if _, err := d.Exec(`INSERT INTO settings (key, value) VALUES ('motto', '=HYPERLINK("x")')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Exec(`INSERT INTO users (email, display_name, role, password_hash, created_at, updated_at)
+		VALUES ('a@example.org', 'Ana', 'admin', 'pbkdf2$secret', '2026-11-01T00:00:00.000000000Z', '2026-11-01T00:00:00.000000000Z')`); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := m.WriteZip(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+	zr, _ := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	read := func(name string) string {
+		f, err := zr.Open(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		b, _ := io.ReadAll(f)
+		return string(b)
+	}
+	settings := read("spreadsheets/settings.csv")
+	if !strings.HasPrefix(settings, "\xef\xbb\xbfkey,value\n") || !strings.Contains(settings, "org_name,Test Rescue\n") {
+		t.Errorf("settings.csv = %q", settings)
+	}
+	if !strings.Contains(settings, `motto,"'=HYPERLINK(""x"")"`) {
+		t.Errorf("a formula should be written as text: %q", settings)
+	}
+	users := read("spreadsheets/users.csv")
+	if strings.Contains(users, "password") || strings.Contains(users, "secret") || !strings.Contains(users, "a@example.org") {
+		t.Errorf("users.csv should list users without password hashes: %q", users)
 	}
 }
 

@@ -148,7 +148,7 @@ Every report has a date range, a chart (SVG drawn on the server) and a **Downloa
 - **Getting-started checklist** on Today until it is finished: add an animal, log a feeding, invite a
   volunteer, add a shift, record a donation.
 - **Empty states and short tips** on every list.
-- **Demo mode**: `openrescue --demo` starts against a throwaway database filled with sample data. A public
+- **Demo mode**: `openrescue -demo` starts against a throwaway database filled with sample data. A public
   demo instance runs the same way. Sample data never mixes with real records.
 
 ### 4.9 Printables (browser print with print CSS, no PDF library)
@@ -211,4 +211,4 @@ slice.** Put it in front of a real rescue before building M5–M9.
 | M7 ✅ | Calendar: items, weekly series, assignments, attended → hours | A recurring Saturday shift with 3 volunteers; hours appear |
 | M8 ✅ | Money: ledger, categories, in-kind, acknowledgment letter | Donation recorded and a letter printed |
 | M9 ✅ | Reports + CSV | All §4.7 reports render against demo data |
-| M10 | Onboarding polish, demo mode, printables, backups, data export, README/user guide | v1.0.0 tag |
+| M10 ✅ | Onboarding polish (setup step 5: invite team), demo mode (`-demo`), printables (care sheet, enclosure cards, adoption record + Paperwork settings), data export with a CSV per table, README + in-app role-aware Help | v1.0.0 tag |

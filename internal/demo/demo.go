@@ -28,6 +28,14 @@ var mix = []struct {
 	{"domestic-rabbit", 5}, {"guinea-pig", 4}, {"fancy-rat", 4}, {"cockatiel", 2},
 }
 
+// Plausible adult body weights in grams, so a demo leopard gecko never weighs 1.3 kg.
+var bodyWeight = map[string][2]int{
+	"ball-python": {700, 2000}, "corn-snake": {300, 900}, "leopard-gecko": {45, 90}, "bearded-dragon": {300, 550},
+	"red-eared-slider": {500, 1800}, "crested-gecko": {35, 55}, "blue-tongued-skink": {300, 600},
+	"russian-tortoise": {400, 1000}, "axolotl": {60, 150}, "pacman-frog": {150, 450}, "domestic-rabbit": {1500, 3500},
+	"guinea-pig": {700, 1200}, "fancy-rat": {250, 550}, "cockatiel": {80, 110},
+}
+
 var (
 	firstNames = []string{"Avery", "Blake", "Casey", "Dakota", "Emerson", "Finley", "Gray", "Harper", "Indy", "Jordan",
 		"Kai", "Logan", "Morgan", "Noel", "Oakley", "Parker", "Quinn", "Riley", "Sage", "Taylor", "Umi", "Val", "Wren",
@@ -49,13 +57,14 @@ var (
 )
 
 type seeder struct {
-	ctx     context.Context
-	st      *store.Store
-	tx      *sql.Tx
-	rng     *rand.Rand
-	now     time.Time
-	loc     *time.Location
-	animals []int64 // every animal created; reads outside the transaction can't see them yet
+	ctx      context.Context
+	st       *store.Store
+	tx       *sql.Tx
+	rng      *rand.Rand
+	now      time.Time
+	loc      *time.Location
+	animals  []int64 // every animal created; reads outside the transaction can't see them yet
+	existing []int64 // volunteers already on file before seeding
 }
 
 func (s *seeder) pick(n int) int { return s.rng.IntN(n) }
@@ -98,8 +107,15 @@ func Seed(ctx context.Context, st *store.Store, now time.Time, seed uint64) erro
 	if err != nil {
 		loc = time.UTC
 	}
+	vols, err := st.ListPeople(ctx, store.PersonFilter{Tag: "volunteer"})
+	if err != nil {
+		return err
+	}
 	return st.InTx(ctx, func(tx *sql.Tx) error {
 		s := &seeder{ctx: ctx, st: st, tx: tx, rng: rand.New(rand.NewPCG(seed, seed^0x5eed)), now: now, loc: loc}
+		for _, p := range vols {
+			s.existing = append(s.existing, p.ID)
+		}
 		if org.Name == "" {
 			if err := st.SetSetting(ctx, tx, store.KeyOrgName, "Demo Reptile Rescue"); err != nil {
 				return err
@@ -154,7 +170,7 @@ func (s *seeder) run() error {
 	}
 
 	// Rooms and enclosures.
-	var spots []int64
+	spots := map[string][]int64{} // enclosures by room
 	for _, room := range []struct {
 		name  string
 		racks int
@@ -169,12 +185,16 @@ func (s *seeder) run() error {
 			if err != nil {
 				return err
 			}
-			spots = append(spots, id)
+			spots[room.name] = append(spots[room.name], id)
 		}
 	}
 
-	// Volunteers and donors.
+	// Volunteers and donors. Volunteers who already sign in (the demo's own
+	// volunteer login) get extra shifts, so "My shifts" has something in it.
 	var volunteers []int64
+	for _, id := range s.existing {
+		volunteers = append(volunteers, id, id, id)
+	}
 	for i := 0; i < 12; i++ {
 		id, _, err := s.person("volunteer")
 		if err != nil {
@@ -252,6 +272,9 @@ func (s *seeder) run() error {
 			}
 		}
 		w := 80 + s.pick(1500)
+		if r, ok := bodyWeight[sp.LibraryKey]; ok {
+			w = r[0] + s.pick(r[1]-r[0])
+		}
 		if _, err := st.AddCareLog(ctx, tx, store.CareLog{AnimalID: id, Kind: "weight", OccurredAt: s.now.AddDate(0, 0, -s.pick(20)),
 			WeightG: w}, s.now); err != nil {
 			return err
@@ -271,18 +294,27 @@ type kept struct {
 	sp store.Species
 }
 
-func (s *seeder) outcome(id int64, sp store.Species, in time.Time, today string, inCare *[]kept, partner int64, spots []int64) error {
+func (s *seeder) outcome(id int64, sp store.Species, in time.Time, today string, inCare *[]kept, partner int64, spots map[string][]int64) error {
 	ctx, st, tx := s.ctx, s.st, s.tx
 	stay := 20 + s.pick(200)
 	out := in.AddDate(0, 0, stay)
 	roll := s.pick(100)
 	if !out.Before(s.now) || roll >= 92 { // still here
-		status := []string{"available", "available", "available", "quarantine", "medical_hold", "not_available", "adoption_pending"}[s.pick(7)]
+		status := []string{"available", "available", "available", "medical_hold", "not_available", "adoption_pending"}[s.pick(6)]
 		if s.now.Sub(in) < 21*24*time.Hour {
 			status = "quarantine"
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE animals SET status = ?, location_id = ? WHERE id = ?`,
-			status, spots[s.pick(len(spots))], id); err != nil {
+		if err := st.SetAnimalStatus(ctx, tx, id, status, in); err != nil {
+			return err
+		}
+		room := "Reptile room"
+		switch {
+		case status == "quarantine":
+			room = "Quarantine"
+		case sp.Group == "mammal" || sp.Group == "bird":
+			room = "Small mammal room"
+		}
+		if err := st.SetAnimalLocation(ctx, tx, id, spots[room][s.pick(len(spots[room]))], in); err != nil {
 			return err
 		}
 		*inCare = append(*inCare, kept{id, sp})

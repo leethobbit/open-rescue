@@ -11,6 +11,7 @@ import (
 	"archive/zip"
 	"context"
 	"database/sql"
+	"encoding/csv"
 	"fmt"
 	"io"
 	"io/fs"
@@ -19,8 +20,12 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"sync"
 	"time"
+
+	"github.com/leethobbit/open-rescue/internal/report"
+	"github.com/leethobbit/open-rescue/internal/store"
 )
 
 // Info describes one backup file.
@@ -205,7 +210,14 @@ func (m *Manager) WriteZip(ctx context.Context, w io.Writer) error {
 	if err := add(dbPath, "openrescue.db"); err != nil {
 		return fmt.Errorf("zipping database: %w", err)
 	}
+	if err := m.writeSpreadsheets(ctx, zw); err != nil {
+		return fmt.Errorf("writing spreadsheets: %w", err)
+	}
 	readme := "Open Rescue export\n\n" +
+		"spreadsheets/  - every table as a CSV file that Excel, Google Sheets or LibreOffice opens.\n" +
+		"                 Rows link by id: animal_id in care_logs.csv is the id in animals.csv.\n" +
+		"                 Money is in cents (2500 = $25.00); weights in grams; temperatures in °C;\n" +
+		"                 times in UTC. Passwords and sign-in tokens are left out.\n" +
 		"openrescue.db  - the full database (SQLite). Any SQLite tool can open it.\n" +
 		"files/         - photos and documents, in the paths the database refers to.\n\n" +
 		"To restore:\n" +
@@ -237,4 +249,72 @@ func (m *Manager) WriteZip(ctx context.Context, w io.Writer) error {
 		return fmt.Errorf("zipping files: %w", err)
 	}
 	return zw.Close()
+}
+
+// writeSpreadsheets adds spreadsheets/<table>.csv for every table, read in
+// one read-only transaction so they all match.
+func (m *Manager) writeSpreadsheets(ctx context.Context, zw *zip.Writer) error {
+	tx, err := m.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	s := &csvSink{zw: zw}
+	if err := store.ExportTables(ctx, tx, s); err != nil {
+		return err
+	}
+	return s.flush()
+}
+
+// csvSink writes each exported table as its own CSV in the zip. Files start
+// with a UTF-8 byte order mark so Excel reads accents and symbols correctly,
+// and text cells are guarded against spreadsheet formulas.
+type csvSink struct {
+	zw *zip.Writer
+	w  *csv.Writer
+}
+
+func (s *csvSink) flush() error {
+	if s.w == nil {
+		return nil
+	}
+	s.w.Flush()
+	return s.w.Error()
+}
+
+func (s *csvSink) Table(name string, columns []string) error {
+	if err := s.flush(); err != nil {
+		return err
+	}
+	f, err := s.zw.Create("spreadsheets/" + name + ".csv")
+	if err != nil {
+		return err
+	}
+	if _, err := io.WriteString(f, "\xef\xbb\xbf"); err != nil {
+		return err
+	}
+	s.w = csv.NewWriter(f)
+	return s.w.Write(columns)
+}
+
+func (s *csvSink) Row(values []any) error {
+	rec := make([]string, len(values))
+	for i, v := range values {
+		switch x := v.(type) {
+		case nil:
+		case string:
+			rec[i] = report.SafeCell(x)
+		case []byte:
+			rec[i] = report.SafeCell(string(x))
+		case int64:
+			rec[i] = strconv.FormatInt(x, 10)
+		case float64:
+			rec[i] = strconv.FormatFloat(x, 'f', -1, 64)
+		case time.Time:
+			rec[i] = x.UTC().Format(time.RFC3339)
+		default:
+			rec[i] = report.SafeCell(fmt.Sprint(x))
+		}
+	}
+	return s.w.Write(rec)
 }

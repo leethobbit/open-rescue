@@ -81,7 +81,10 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
 | Calendar dates and times | `internal/calendar` (local dates walked in UTC, `At(date, "HH:MM", loc)`); store UTC via `store.FormatTime` |
 | A chart | `internal/chart` (`Bars`, `Line`, `HBars`); colour by entity via a fixed slot map, never by rank; pair every chart with a `report.Table` |
 | Report numbers | Flat rows from `store/reports.go`, aggregated by pure functions in `internal/report` (tested there) |
-| Try the app with data | `go run ./cmd/openrescue -data ./demodata -seed-demo` on an empty data folder |
+| Try the app with data | `go run ./cmd/openrescue -demo -addr 127.0.0.1:8092`: throwaway folder, sign in by role. Tests: `demo.Start` via `newHarnessWith` |
+| A printable page | Template under the `print` layout (`pageLayouts`) with a `no-print letter-tools` bar and `data-print`; paper colors are fixed, not tokens (see `.sheet`) |
+| Editable printed wording | A settings key + `Default…Template` const in `store/settings.go`, `{token}` filled by `fillLetter` |
+| A new table | Nothing extra for export: `store.ExportTables` dumps every table; add secret columns to `exportSkipColumns` |
 | Forms that act from several pages | Hidden `return` field (`today`, `medical`) mapped by `returnTo()`; never redirect to a raw form value |
 
 ## Releasing a version (in order)
@@ -138,3 +141,7 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
     keep IDs you created, or query through `tx`.
 14. **One SVG can't fit phone and desktop**: scaled to 360 px, a 720-unit chart's text is ~6 px. `internal/chart`
     renders a wide and a narrow canvas and CSS shows one; ranked bars are HTML rows. Don't add a `min-width` scroll.
+15. **"illegal byte order mark" compiling Go**: an editor wrote a `﻿` escape as the literal character. Write
+    the BOM as `"\xef\xbb\xbf"` in Go source.
+16. **Today tests failed only before local noon**: Today lists doses due until local midnight, so a dose 12 h out is
+    still listed in the morning. Assert on the specific item's ID, not on a name that later items share.

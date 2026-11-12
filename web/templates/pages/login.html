@@ -1,4 +1,22 @@
 {{define "content"}}
+{{if .Demo}}
+<section class="card narrow">
+  <h1>Try Open Rescue</h1>
+  <p class="lead">This is a demo rescue with two years of made-up animals, people, shifts and money. Change anything you like: it's all wiped when the demo restarts.</p>
+  <p>Pick who to be:</p>
+  <div class="demo-roles">
+    {{range .Data}}
+    <form method="post" action="/demo/login">
+      <input type="hidden" name="role" value="{{.Role}}">
+      <button class="demo-role" type="submit">
+        <strong>{{roleLabel .Role}}</strong>
+        <span class="muted small">{{.Name}} · {{.Blurb}}</span>
+      </button>
+    </form>
+    {{end}}
+  </div>
+</section>
+{{else}}
 <section class="card narrow">
   <h1>Sign in</h1>
   <form method="post" action="/login" class="stack">
@@ -16,4 +34,5 @@
   </form>
   <p class="muted small">Forgot your password? Ask an admin at your rescue for a reset link.</p>
 </section>
+{{end}}
 {{end}}

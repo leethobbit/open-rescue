@@ -37,7 +37,9 @@ func TestDonationAndThankYouLetter(t *testing.T) {
 	today := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
 
 	expect(t, h.post(admin, "/settings/money", url.Values{"tax_id": {"12-3456789"}, "letter_signer": {"Dana Admin, Director"},
-		"org_address": {"12 Gecko Lane\nAkron, OH 44301"}, "letter_template": {store.DefaultLetterTemplate}}), http.StatusSeeOther, "/settings/money")
+		"letter_template": {store.DefaultLetterTemplate}}), http.StatusSeeOther, "/settings/money")
+	expect(t, h.post(admin, "/settings/paperwork", url.Values{"org_address": {"12 Gecko Lane\nAkron, OH 44301"},
+		"adoption_template": {store.DefaultAdoptionTemplate}}), http.StatusSeeOther, "/settings/paperwork")
 	h.post(admin, "/people/new", url.Values{"first_name": {"Riley"}, "last_name": {"Park"}, "address": {"9 Elm St"},
 		"city": {"Kent"}, "region": {"OH"}, "postal_code": {"44240"}, "active": {"1"}})
 	riley := h.personByName("Riley")

@@ -69,7 +69,7 @@ func run() error {
 	openBrowser := flag.Bool("open", envBool("OPENRESCUE_OPEN", runtime.GOOS == "windows"), "open the browser on start (default on Windows) (env OPENRESCUE_OPEN)")
 	healthcheck := flag.Bool("healthcheck", false, "probe /healthz on -addr and exit 0 if healthy (for container health checks)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
-	seedDemo := flag.Bool("seed-demo", false, "fill an EMPTY rescue with two years of made-up demo data, then start (refuses if any animals or money exist)")
+	demoMode := flag.Bool("demo", envBool("OPENRESCUE_DEMO", false), "run a demo rescue with made-up data in a throwaway folder, deleted on exit; can't be combined with -data (env OPENRESCUE_DEMO)")
 	flag.Parse()
 
 	if *showVersion {
@@ -87,6 +87,21 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// Demo data never mixes with real records: it always gets its own
+	// throwaway folder, removed when Open Rescue stops.
+	if *demoMode {
+		explicit := false
+		flag.Visit(func(f *flag.Flag) { explicit = explicit || f.Name == "data" || f.Name == "backup-dir" })
+		if explicit {
+			return errors.New("-demo uses its own throwaway folder; leave out -data and -backup-dir")
+		}
+		tmp, err := os.MkdirTemp("", "openrescue-demo-")
+		if err != nil {
+			return fmt.Errorf("creating the demo folder: %w", err)
+		}
+		defer os.RemoveAll(tmp)
+		*dataDir, *backupDir = tmp, ""
+	}
 	if *backupDir == "" {
 		*backupDir = filepath.Join(*dataDir, "backups")
 	}
@@ -125,22 +140,34 @@ func run() error {
 	} else if changed {
 		log.Info("species library synced", "species", len(lib))
 	}
-	if *seedDemo {
-		if err := demo.Seed(ctx, st, time.Now(), uint64(time.Now().UnixNano())); err != nil {
+	cfg := app.Config{TrustProxy: *trustProxy, SecureCookies: *secureCookies, DataDir: *dataDir, Demo: *demoMode}
+	if *demoMode {
+		// Demo users sign in with a button per role; this password is never shown.
+		secret, _, err := auth.NewToken()
+		if err != nil {
+			return err
+		}
+		hash, err := auth.Hasher{}.Hash(secret)
+		if err != nil {
+			return err
+		}
+		if cfg.DemoUsers, err = demo.Start(ctx, st, time.Now(), uint64(time.Now().UnixNano()), hash); err != nil {
 			return fmt.Errorf("demo data: %w", err)
 		}
-		log.Info("demo data loaded")
+		log.Info("demo rescue ready")
 	}
 
 	bk := &backup.Manager{DB: database, Dir: *backupDir, FilesDir: filepath.Join(*dataDir, "files"), Keep: 14,
 		Log: log, Now: time.Now}
-	go bk.Loop(ctx)
+	cfg.Backups = bk
+	if !*demoMode {
+		go bk.Loop(ctx)
+	}
 
 	org, err := st.Org(ctx)
 	if err != nil {
 		return err
 	}
-	cfg := app.Config{TrustProxy: *trustProxy, SecureCookies: *secureCookies, DataDir: *dataDir, Backups: bk}
 	if !org.SetupDone() {
 		code, err := auth.NewSetupCode()
 		if err != nil {
@@ -167,7 +194,11 @@ func run() error {
 	go func() { errc <- srv.Serve(ln) }()
 
 	local := "http://localhost:" + portOf(*addr)
-	printBanner(*addr, cfg.SetupCode, *dataDir, *backupDir)
+	if *demoMode {
+		printDemoBanner(*addr)
+	} else {
+		printBanner(*addr, cfg.SetupCode, *dataDir, *backupDir)
+	}
 	log.Info("Open Rescue is running", "version", version.Get().String(), "addr", *addr, "data", *dataDir)
 	if *openBrowser {
 		target := local + "/"
@@ -277,6 +308,18 @@ func printBanner(addr, setupCode, dataDir, backupDir string) {
 	}
 	b.WriteString("\n    Keep this window open while people use Open Rescue.\n")
 	b.WriteString("    Closing it stops Open Rescue.\n")
+	b.WriteString("  ==========================================================\n\n")
+	fmt.Print(b.String())
+}
+
+func printDemoBanner(addr string) {
+	var b strings.Builder
+	b.WriteString("\n  ==========================================================\n")
+	fmt.Fprintf(&b, "    Open Rescue %s DEMO is running.\n\n", version.Get())
+	fmt.Fprintf(&b, "    Open:  http://localhost:%s\n\n", portOf(addr))
+	b.WriteString("    Everything in the demo is made up. It lives in a\n")
+	b.WriteString("    throwaway folder that is deleted when this stops,\n")
+	b.WriteString("    so nothing you do here is kept.\n")
 	b.WriteString("  ==========================================================\n\n")
 	fmt.Print(b.String())
 }

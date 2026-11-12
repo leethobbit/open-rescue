@@ -63,9 +63,22 @@ func TestSetupSpeciesAndLocationsSteps(t *testing.T) {
 	}
 
 	expect(t, h.post(admin, "/setup/locations", url.Values{"rooms": {"Reptile room\n\nQuarantine\nreptile room\n"}}),
-		http.StatusSeeOther, "/")
+		http.StatusSeeOther, "/setup/team")
 	if n, _ := h.app.store.CountLocations(context.Background()); n != 2 {
 		t.Fatalf("locations = %d, want 2 (blank and duplicate lines skipped)", n)
+	}
+
+	// Step 5: invite the team, one link at a time, then finish.
+	expect(t, h.get(admin, "/setup/team"), http.StatusOK, "")
+	expect(t, h.post(admin, "/setup/team", url.Values{"email": {"nope"}, "role": {"volunteer"}}), http.StatusUnprocessableEntity, "")
+	r = h.post(admin, "/setup/team", url.Values{"email": {"kim@example.org"}, "role": {"volunteer"}})
+	expect(t, r, http.StatusOK, "")
+	if !linkRe.MatchString(r.body) || !strings.Contains(r.body, "Invited so far: kim@example.org") {
+		t.Errorf("the invite link should show right away:\n%.500s", r.body)
+	}
+	expect(t, h.post(admin, "/setup/team", url.Values{"finish": {"1"}}), http.StatusSeeOther, "/")
+	if r := h.get(admin, "/"); !strings.Contains(r.body, "You&#39;re all set") {
+		t.Error("finishing setup should welcome the admin")
 	}
 }
 

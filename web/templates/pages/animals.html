@@ -29,7 +29,8 @@
 </form>
 
 {{if .Data.Cards}}
-<p class="muted small">{{.Data.Total}} animal{{if ne .Data.Total 1}}s{{end}}</p>
+<p class="muted small">{{.Data.Total}} animal{{if ne .Data.Total 1}}s{{end}} ·
+  <a href="/animals/cards?group={{.Data.Filter.Group}}&amp;species={{.Data.Filter.SpeciesID}}&amp;location={{.Data.Filter.LocationID}}&amp;q={{.Data.Filter.Query}}">Print enclosure cards</a></p>
 <ul class="animal-grid">
   {{range .Data.Cards}}
   <li>

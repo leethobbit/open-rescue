@@ -1,0 +1,88 @@
+{{define "content"}}
+{{$d := .Data}}{{$a := $d.Animal}}{{$s := $d.Species}}
+<div class="no-print letter-tools">
+  <a class="btn btn-quiet" href="/animals/{{$a.ID}}">← Back</a>
+  <button class="btn btn-primary" type="button" data-print>Print</button>
+</div>
+<article class="sheet">
+  <header class="sheet-head">
+    <div class="sheet-from">
+      <strong class="sheet-org">{{.Org.Name}}</strong>
+      {{range $d.OrgAddress}}<span>{{.}}</span>{{end}}
+    </div>
+    <div class="sheet-kind"><span>Care sheet</span><span>{{$d.Today}}</span></div>
+  </header>
+
+  <section class="sheet-animal">
+    {{if $a.PrimaryPhotoID}}<img class="sheet-photo" src="/files/{{$a.PrimaryPhotoID}}" alt="Photo of {{$a.DisplayName}}">{{end}}
+    <div>
+      <h1>{{$a.DisplayName}}</h1>
+      <p class="sheet-species">{{$s.CommonName}}{{with $s.ScientificName}} · <em>{{.}}</em>{{end}}</p>
+      <dl class="sheet-facts">
+        <div><dt>Tag</dt><dd>{{$a.Tag}}</dd></div>
+        {{with $d.Morph}}<div><dt>{{if eq $s.VariantKind "morph"}}Morph{{else if eq $s.VariantKind "locality"}}Locality{{else}}Breed{{end}}</dt><dd>{{.}}</dd></div>{{end}}
+        {{with $a.Sex}}<div><dt>Sex</dt><dd>{{optLabel (sexes) .}}</dd></div>{{end}}
+        {{with $d.Age}}<div><dt>Age</dt><dd>{{.}}</dd></div>{{end}}
+        {{with $d.Weight}}<div><dt>Last weight</dt><dd>{{.}}</dd></div>{{end}}
+        {{with $a.Microchip}}<div><dt>Microchip</dt><dd>{{.}}</dd></div>{{end}}
+      </dl>
+    </div>
+  </section>
+
+  {{if $s.Venomous}}<p class="sheet-warn"><strong>Venomous.</strong> Only experienced, trained handlers should work with this animal.</p>{{end}}
+  {{with $a.AlertList}}<div class="sheet-warn"><strong>Please know:</strong><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+
+  {{if or $a.Description $a.AdoptionNotes}}
+  <section>
+    <h2>About {{$a.DisplayName}}</h2>
+    {{with $a.Description}}<p class="prewrap">{{.}}</p>{{end}}
+    {{with $a.AdoptionNotes}}<p class="prewrap">{{.}}</p>{{end}}
+  </section>
+  {{end}}
+
+  <section>
+    <h2>Feeding</h2>
+    <dl class="sheet-facts">
+      {{with $s.Diet}}<div><dt>Diet</dt><dd>{{dietLabel .}}</dd></div>{{end}}
+      {{with $d.FeedEvery}}<div><dt>How often</dt><dd>Every {{.}} day{{if ne . 1}}s{{end}}</dd></div>{{end}}
+      {{with $s.FoodItems}}<div><dt>Foods</dt><dd>{{range $i, $f := .}}{{if $i}}, {{end}}{{$f}}{{end}}</dd></div>{{end}}
+    </dl>
+    {{with $a.SpecialDiet}}<p><strong>{{$a.DisplayName}}'s diet:</strong> {{.}}</p>{{end}}
+    {{with $d.Feedings}}
+    <h3>Recent meals with us</h3>
+    <table class="sheet-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Food</th></tr></thead>
+      <tbody>{{range .}}<tr><td>{{.Date}}</td><td>{{if .Refused}}Refused{{else}}{{.Food}}{{end}}</td></tr>{{end}}</tbody>
+    </table>
+    {{end}}
+  </section>
+
+  <section>
+    <h2>Home setup</h2>
+    <dl class="sheet-facts">
+      {{with $s.TempHotC}}<div><dt>Hot side</dt><dd>{{temp . $.Org.Units}}</dd></div>{{end}}
+      {{with $s.TempCoolC}}<div><dt>Cool side</dt><dd>{{temp . $.Org.Units}}</dd></div>{{end}}
+      {{if $s.HumidityMax}}<div><dt>Humidity</dt><dd>{{deref $s.HumidityMin}}–{{deref $s.HumidityMax}}%</dd></div>{{end}}
+      {{if ne $s.UVB "none"}}<div><dt>UVB</dt><dd>{{uvbLabel $s.UVB}}</dd></div>{{end}}
+      {{with $s.MinEnclosure}}<div><dt>Enclosure</dt><dd>{{.}}</dd></div>{{end}}
+      {{with $s.AdultSize}}<div><dt>Adult size</dt><dd>{{.}}</dd></div>{{end}}
+      {{with $s.Lifespan}}<div><dt>Lifespan</dt><dd>{{.}}</dd></div>{{end}}
+      <div><dt>Experience</dt><dd>{{skillLabel $s.Skill}}</dd></div>
+    </dl>
+    {{if $s.Brumates}}<p>{{$s.CommonName}}s may slow down and skip meals in the cooler months (brumation). That's normal; ask us if you're unsure.</p>{{end}}
+  </section>
+
+  {{with $s.CareNotes}}
+  <section>
+    <h2>Care notes</h2>
+    <p class="prewrap">{{.}}</p>
+  </section>
+  {{end}}
+  {{with $s.PermitNote}}<p><strong>Legal:</strong> {{.}}</p>{{end}}
+
+  <footer class="sheet-foot">
+    {{if and $s.IsLibrary (not $s.Reviewed) (not $s.Customized)}}<p>This care information is general guidance. Check it with an exotics vet.</p>{{end}}
+    <p>Questions about {{$a.DisplayName}}? Contact {{.Org.Name}}. If you can ever no longer keep {{$a.DisplayName}}, please come back to us first.</p>
+  </footer>
+</article>
+{{end}}

@@ -508,6 +508,9 @@ func (a *App) moneyLetter(w http.ResponseWriter, r *http.Request) {
 		if d.Donor.Address == "" {
 			d.Problems = append(d.Problems, fmt.Sprintf("No mailing address for %s. Add it on their page if you're posting the letter.", d.Donor.Name()))
 		}
+		if org.Address == "" {
+			d.Problems = append(d.Problems, "Your rescue's mailing address is empty. Add it under Settings → Paperwork.")
+		}
 	} else {
 		d.Anonymous = true
 		d.Problems = append(d.Problems, "This gift has no donor recorded, so the letter is addressed to \"Friend\".")
@@ -579,8 +582,7 @@ func (a *App) moneySettingsPage(w http.ResponseWriter, r *http.Request, status i
 		return
 	}
 	if form == nil {
-		form = map[string]string{"tax_id": org.TaxID, "org_address": org.Address, "letter_signer": org.LetterSigner,
-			"letter_template": org.LetterTemplate}
+		form = map[string]string{"tax_id": org.TaxID, "letter_signer": org.LetterSigner, "letter_template": org.LetterTemplate}
 	}
 	a.render(w, r, status, "money_settings", Page{Title: "Settings", Active: "settings", Sub: "money", Org: org,
 		Form: form, Errors: errs, Data: moneySettingsData{Categories: cats, DefaultTemplate: store.DefaultLetterTemplate}})
@@ -589,14 +591,14 @@ func (a *App) moneySettingsPage(w http.ResponseWriter, r *http.Request, status i
 func (a *App) moneySettingsSubmit(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	form := map[string]string{}
-	for _, k := range []string{"tax_id", "org_address", "letter_signer", "letter_template"} {
+	for _, k := range []string{"tax_id", "letter_signer", "letter_template"} {
 		form[k] = strings.TrimSpace(r.PostFormValue(k))
 	}
 	if r.PostFormValue("reset") == "1" {
 		form["letter_template"] = store.DefaultLetterTemplate
 	}
 	errs := map[string]string{}
-	for k, max := range map[string]int{"tax_id": 40, "org_address": 400, "letter_signer": 200, "letter_template": 6000} {
+	for k, max := range map[string]int{"tax_id": 40, "letter_signer": 200, "letter_template": 6000} {
 		if len([]rune(form[k])) > max {
 			errs[k] = fmt.Sprintf("Keep this under %d characters.", max)
 		}
@@ -610,7 +612,7 @@ func (a *App) moneySettingsSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	u, now := currentUser(r), a.now()
 	err := a.store.InTx(ctx, func(tx *sql.Tx) error {
-		for key, field := range map[string]string{store.KeyTaxID: "tax_id", store.KeyOrgAddress: "org_address",
+		for key, field := range map[string]string{store.KeyTaxID: "tax_id",
 			store.KeyLetterSigner: "letter_signer", store.KeyLetterTemplate: "letter_template"} {
 			if err := a.store.SetSetting(ctx, tx, key, form[field]); err != nil {
 				return err

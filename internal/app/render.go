@@ -18,46 +18,52 @@ import (
 // pageLayouts maps each page template (web/templates/pages/<name>.html) to
 // its layout: "app" has the navigation shell, "bare" is for logged-out pages.
 var pageLayouts = map[string]string{
-	"login":           "bare",
-	"setup_admin":     "bare",
-	"setup_rescue":    "bare",
-	"invite":          "bare",
-	"error":           "bare",
-	"setup_species":   "bare",
-	"setup_locations": "bare",
-	"today":           "app",
-	"account":         "app",
-	"about":           "app",
-	"settings":        "app",
-	"team":            "app",
-	"activity":        "app",
-	"species_list":    "app",
-	"species_library": "app",
-	"species_form":    "app",
-	"species":         "app",
-	"locations":       "app",
-	"animals":         "app",
-	"animal":          "app",
-	"animal_form":     "app",
-	"trait_fields":    "fragment",
-	"backups":         "app",
-	"medical":         "app",
-	"people":          "app",
-	"person":          "app",
-	"person_form":     "app",
-	"outcome":         "app",
-	"checklists":      "app",
-	"people_pick":     "fragment",
-	"calendar":        "app",
-	"calendar_form":   "app",
-	"calendar_item":   "app",
-	"calendar_hours":  "app",
-	"money":           "app",
-	"money_form":      "app",
-	"money_entry":     "app",
-	"money_letter":    "print",
-	"money_settings":  "app",
-	"reports":         "app",
+	"login":              "bare",
+	"setup_admin":        "bare",
+	"setup_rescue":       "bare",
+	"invite":             "bare",
+	"error":              "bare",
+	"setup_species":      "bare",
+	"setup_locations":    "bare",
+	"today":              "app",
+	"account":            "app",
+	"about":              "app",
+	"settings":           "app",
+	"team":               "app",
+	"activity":           "app",
+	"species_list":       "app",
+	"species_library":    "app",
+	"species_form":       "app",
+	"species":            "app",
+	"locations":          "app",
+	"animals":            "app",
+	"animal":             "app",
+	"animal_form":        "app",
+	"trait_fields":       "fragment",
+	"backups":            "app",
+	"medical":            "app",
+	"people":             "app",
+	"person":             "app",
+	"person_form":        "app",
+	"outcome":            "app",
+	"checklists":         "app",
+	"people_pick":        "fragment",
+	"calendar":           "app",
+	"calendar_form":      "app",
+	"calendar_item":      "app",
+	"calendar_hours":     "app",
+	"money":              "app",
+	"money_form":         "app",
+	"money_entry":        "app",
+	"money_letter":       "print",
+	"money_settings":     "app",
+	"reports":            "app",
+	"care_sheet":         "print",
+	"print_cards":        "print",
+	"adoption_record":    "print",
+	"paperwork_settings": "app",
+	"setup_team":         "bare",
+	"help":               "app",
 }
 
 // Page is the data every template receives.
@@ -77,6 +83,7 @@ type Page struct {
 	Errors      map[string]string
 	Form        map[string]string
 	Data        any
+	Demo        bool // running the throwaway demo: show the banner and role sign-in
 }
 
 // Row helpers let a partial see both its item and the page (for org units, options).
@@ -247,6 +254,7 @@ var funcs = template.FuncMap{
 	"methodLabel": func(m string) string { return labelOr(methodLabels, m) },
 	"cents":       func(c int64, currency string) string { return units.FormatMoney(c, currency) },
 	"isAdmin":     func(u *store.User) bool { return u != nil && u.Role.AtLeast(store.RoleAdmin) },
+	"isStaff":     func(u *store.User) bool { return u != nil && u.Role.AtLeast(store.RoleStaff) },
 	"deref1":      func(b *bool) bool { return b != nil && *b },
 	"deref": func(p *int) int {
 		if p == nil {
@@ -291,6 +299,7 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 		p.Org = org
 	}
 	p.Nav = navFor(p.User)
+	p.Demo = a.cfg.Demo
 	p.Version = version.Get().String()
 	p.AssetV = a.assetV
 	if p.Flash == "" && pageLayouts[name] != "fragment" {

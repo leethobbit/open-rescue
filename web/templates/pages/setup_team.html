@@ -1,0 +1,44 @@
+{{define "content"}}
+{{$d := .Data}}
+<section class="card narrow">
+  <p class="eyebrow">Setup · Step 5 of 5 · Optional</p>
+  <h1>Invite your team</h1>
+  <p class="lead">Each person gets their own sign-in link. Copy it and send it by text or email. Nothing is emailed for you.</p>
+
+  {{with $d.NewLink}}
+  <div class="card highlight" role="status">
+    <p><strong>Link for {{$d.NewLinkFor}}</strong>. It works once and expires in 7 days.</p>
+    <div class="copy-row">
+      <input id="new-link" class="mono" value="{{.}}" readonly aria-label="Invite link">
+      <button class="btn btn-primary" type="button" data-copy="new-link">{{template "icon" "copy"}}<span>Copy</span></button>
+    </div>
+  </div>
+  {{end}}
+
+  <form method="post" action="/setup/team" class="stack">
+    <label class="field">
+      <span class="label">Their email</span>
+      <input type="email" name="email" value="{{.Form.email}}" required>
+      {{with .Errors.email}}<span class="error">{{.}}</span>{{end}}
+    </label>
+    <fieldset class="field">
+      <legend class="label">What can they do?</legend>
+      {{range $d.RoleOptions}}
+      <label class="choice"><input type="radio" name="role" value="{{.Value}}"{{if or (eq .Value $.Form.role) (and (not $.Form.role) (eq .Value "volunteer"))}} checked{{end}}> {{.Label}}</label>
+      {{end}}
+      {{with .Errors.role}}<span class="error">{{.}}</span>{{end}}
+    </fieldset>
+    <div class="actions"><button class="btn" type="submit">{{if $d.NewLink}}Invite someone else{{else}}Create invite link{{end}}</button></div>
+  </form>
+
+  {{with $d.Invited}}
+  <p class="muted small">Invited so far: {{range $i, $v := .}}{{if $i}}, {{end}}{{$v.Email}}{{end}}.</p>
+  {{end}}
+
+  <form method="post" action="/setup/team" class="actions">
+    <input type="hidden" name="finish" value="1">
+    <button class="btn btn-primary" type="submit">{{if $d.Invited}}Finish{{else}}Skip and finish{{end}}</button>
+  </form>
+  <p class="muted small">You can invite people any time from Settings → Team.</p>
+</section>
+{{end}}

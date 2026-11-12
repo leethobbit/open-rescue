@@ -24,6 +24,7 @@ Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Build 'windows' 'amd64' (Join-Path $stage 'openrescue.exe')
 Copy-Item 'packaging/windows/START HERE.txt' $stage
+Copy-Item 'packaging/windows/Try the demo.cmd' $stage
 Copy-Item 'LICENSE' (Join-Path $stage 'LICENSE.txt')
 $zip = Join-Path $dist "openrescue-v$version-windows-amd64.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue

@@ -1,0 +1,146 @@
+{{define "content"}}
+<header class="page-head"><h1>Help</h1></header>
+<p class="lead">How to use Open Rescue at {{.Org.Name}}. This guide only shows what your role ({{lower (roleLabel .User.Role)}}) can do.</p>
+
+<nav class="card help-toc" aria-label="On this page">
+  <ul class="plain">
+    <li><a href="#getting-around">Getting around</a></li>
+    <li><a href="#daily-care">Feeding and daily care</a></li>
+    <li><a href="#calendar">Shifts and the calendar</a></li>
+    {{if isStaff .User}}
+    <li><a href="#animals">Intake, placement and outcomes</a></li>
+    <li><a href="#medical">Medical</a></li>
+    <li><a href="#people">People</a></li>
+    <li><a href="#money">Money and thank-you letters</a></li>
+    {{end}}
+    <li><a href="#printing">Printing</a></li>
+    {{if isAdmin .User}}
+    <li><a href="#reports">Reports</a></li>
+    <li><a href="#team">Your team and sign-ins</a></li>
+    <li><a href="#data">Backups and your data</a></li>
+    {{end}}
+    <li><a href="#phone">Using it on a phone</a></li>
+  </ul>
+</nav>
+
+<section class="card help" id="getting-around">
+  <h2>Getting around</h2>
+  <ul>
+    <li><strong>Today</strong> is your to-do list: who needs feeding, medicine that's due, alerts such as weight loss or refused meals, and your shifts.</li>
+    <li><strong>Animals</strong> lists everyone in care. Search by name, ID (like A-00042), species or morph, or filter by species and place.</li>
+    <li><strong>Calendar</strong> has shifts, events and vet appointments.</li>
+    {{if isStaff .User}}<li><strong>Medical</strong>, <strong>People</strong> and <strong>Money</strong> are for staff.</li>{{end}}
+    {{if isAdmin .User}}<li><strong>Reports</strong> (the chart icon) and <strong>Settings</strong> (the gear) are for admins.</li>{{end}}
+    <li>The question mark at the top of every page brings you back here.</li>
+  </ul>
+</section>
+
+<section class="card help" id="daily-care">
+  <h2>Feeding and daily care</h2>
+  <ul>
+    <li>Open an animal and tap a button in <strong>Care log</strong>: Fed, Refused, Shed, Weight, Cleaned. The food you used last time comes first.</li>
+    <li>Catching up from paper? Use <strong>Add a note, or log something earlier</strong> to set the date and time it happened.</li>
+    <li>Tapped the wrong button? <strong>Remove</strong> it from the list below. You can remove your own entries for 24 hours.</li>
+    <li>Red <strong>Alert</strong> notes (bites, venomous, escape artist) show on the animal and on its enclosure card. Read them before opening the enclosure.</li>
+    <li>Animals that are brumating don't show as "due" and don't raise refusal alerts.</li>
+  </ul>
+</section>
+
+<section class="card help" id="calendar">
+  <h2>Shifts and the calendar</h2>
+  <ul>
+    <li>Your upcoming shifts are on Today under <strong>My shifts</strong>, and in the calendar.</li>
+    {{if isStaff .User}}
+    <li>Add a shift with <strong>Add a shift or event</strong>. To repeat it, tick the weekdays and an end date; each day gets its own shift, and you can change "just this one" or "this and later".</li>
+    <li>Open a shift to add people. After the shift, mark who came; that adds their volunteer hours (grant applications ask for these). <strong>Calendar → Volunteer hours</strong> has the totals.</li>
+    {{end}}
+  </ul>
+</section>
+
+{{if isStaff .User}}
+<section class="card help" id="animals">
+  <h2>Intake, placement and outcomes</h2>
+  <ul>
+    <li><strong>Animals → New intake</strong> needs only a species; everything else can wait. Each animal gets a permanent ID like A-00042.</li>
+    <li>Change where an animal lives or its status from <strong>Manage</strong> on its page. Fostering is there too.</li>
+    <li>When an animal leaves (adopted, transferred, returned, released, died), use <strong>Adoption, transfer or other outcome</strong>. An adoption records the fee in Money by itself, and warns you if the adopter is on the do-not-adopt list or new to this kind of animal.</li>
+  </ul>
+</section>
+
+<section class="card help" id="medical">
+  <h2>Medical</h2>
+  <ul>
+    <li>Record exams and treatments in <strong>Medical</strong> on the animal's page. A treatment (for example Baytril twice a day for 10 days) puts each dose on Today, where anyone can mark it given or skipped.</li>
+    <li>Recurring care (deworming, fecal tests, vaccines, nail trims) moves to its next due date when you mark it done.</li>
+    <li>The <strong>Medical</strong> tab lists quarantine and medical holds, doses due, care coming up this week and checkups due.</li>
+  </ul>
+</section>
+
+<section class="card help" id="people">
+  <h2>People</h2>
+  <ul>
+    <li>Everyone is one person record with tags: volunteer, foster, adopter, donor and so on. Their page shows their animals, gifts and hours.</li>
+    <li>Tags like volunteer and foster come with an onboarding checklist. Tick items as they're done, and attach a photo of a signed waiver.</li>
+    <li>Mark someone <strong>do not adopt</strong> with a reason; it warns whoever picks them later.</li>
+  </ul>
+</section>
+
+<section class="card help" id="money">
+  <h2>Money and thank-you letters</h2>
+  <ul>
+    <li><strong>Money → Record a donation</strong> (or <strong>Record an expense</strong>) for donations, grants, other income and expenses. Donated items are described, not valued; the donor values them.</li>
+    <li>U.S. donors need a written thank-you for gifts of $250 or more. Those gifts are flagged until you print the letter and mark it sent.</li>
+    <li>This is a record of the rescue's money, not accounting software.</li>
+  </ul>
+</section>
+{{end}}
+
+<section class="card help" id="printing">
+  <h2>Printing</h2>
+  <ul>
+    <li>Every animal page has <strong>Print</strong>: a <strong>care sheet</strong> to send home with an adopter, and an <strong>enclosure card</strong> with feeding and alerts.</li>
+    <li>To label a whole room, filter the Animals list by place and choose <strong>Print enclosure cards</strong>. Cards print eight to a page; cut on the dashed lines.</li>
+    {{if isStaff .User}}<li>The <strong>adoption record</strong> prints the animal, adopter, fee and your agreement, with signature lines. Record the adoption first and it fills itself in.</li>
+    <li>Thank-you letters print from the donation.</li>{{end}}
+    {{if isAdmin .User}}<li>Change the agreement wording and your mailing address in <strong>Settings → Paperwork</strong>, and the letter wording in <strong>Settings → Money</strong>.</li>{{end}}
+  </ul>
+</section>
+
+{{if isAdmin .User}}
+<section class="card help" id="reports">
+  <h2>Reports</h2>
+  <ul>
+    <li>Intakes and outcomes, animals in care, adoptions, donations (including lapsed donors), expenses and volunteer hours, for any dates.</li>
+    <li>Every chart has <strong>Show the numbers</strong> and <strong>Download CSV</strong> for grant applications and board reports.</li>
+  </ul>
+</section>
+
+<section class="card help" id="team">
+  <h2>Your team and sign-ins</h2>
+  <ul>
+    <li><strong>Settings → Team → Invite someone</strong> makes a sign-in link. Copy it and text or email it yourself; Open Rescue doesn't send email.</li>
+    <li>Volunteers log care and see the calendar. Staff also do intake, medical, people and money. Admins also see reports and settings.</li>
+    <li>Someone forgot their password? Click <strong>Reset password</strong> next to them on the Team page and send them the link.</li>
+    <li><strong>Settings → Activity</strong> shows who changed what, and when.</li>
+  </ul>
+</section>
+
+<section class="card help" id="data">
+  <h2>Backups and your data</h2>
+  <ul>
+    <li>Open Rescue backs up once a day and keeps the last 14 (<strong>Settings → Backups</strong>).</li>
+    <li>Those backups live on the same computer. Once a week, use <strong>Download all your data</strong> and keep the zip somewhere else.</li>
+    <li>The zip has a spreadsheet for every list, all photos and documents, and the database. It's yours: you can always take it elsewhere.</li>
+    <li>To restore, follow the steps on the Backups page.</li>
+  </ul>
+</section>
+{{end}}
+
+<section class="card help" id="phone">
+  <h2>Using it on a phone</h2>
+  <ul>
+    <li>Open the same address on your phone while on the rescue's wifi, sign in, and choose <strong>Add to Home Screen</strong> so it opens like an app.</li>
+    <li>If it stops loading, the rescue's computer may be asleep or switched off. Let an admin know.</li>
+  </ul>
+</section>
+{{end}}

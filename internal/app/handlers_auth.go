@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/leethobbit/open-rescue/internal/auth"
+	"github.com/leethobbit/open-rescue/internal/demo"
 	"github.com/leethobbit/open-rescue/internal/store"
 )
 
@@ -34,10 +35,11 @@ func (a *App) loginForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	a.render(w, r, http.StatusOK, "login", Page{
-		Title: "Sign in",
-		Form:  map[string]string{"next": r.URL.Query().Get("next")},
-	})
+	p := Page{Title: "Sign in", Form: map[string]string{"next": r.URL.Query().Get("next")}}
+	if a.cfg.Demo {
+		p.Title, p.Data = "Try the demo", demo.Logins
+	}
+	a.render(w, r, http.StatusOK, "login", p)
 }
 
 func (a *App) loginSubmit(w http.ResponseWriter, r *http.Request) {

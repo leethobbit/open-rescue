@@ -15,10 +15,7 @@
       <input name="letter_signer" value="{{.Form.letter_signer}}" maxlength="200">
       {{with .Errors.letter_signer}}<span class="error">{{.}}</span>{{end}}</label>
   </div>
-  <label class="field"><span class="label">Mailing address</span>
-    <span class="hint">Printed at the top of the letter.</span>
-    <textarea name="org_address" rows="3" maxlength="400">{{.Form.org_address}}</textarea>
-    {{with .Errors.org_address}}<span class="error">{{.}}</span>{{end}}</label>
+  <p class="muted small">The mailing address printed at the top is under <a href="/settings/paperwork">Paperwork</a>.</p>
   <label class="field"><span class="label">Letter wording</span>
     <span class="hint">These fill in by themselves: {donor} {gift} {date} {rescue} {tax_id} {signer}. Leave a blank line between paragraphs.</span>
     <textarea name="letter_template" rows="14" maxlength="6000">{{.Form.letter_template}}</textarea>

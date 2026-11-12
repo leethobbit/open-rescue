@@ -5,6 +5,12 @@ Open Rescue runs on one Windows computer at your rescue. Everyone else uses it i
 browser, on that computer or on phones and tablets connected to the same wifi.
 
 
+WANT TO LOOK AROUND FIRST?
+   Double-click "Try the demo.cmd". It opens a demo rescue with two years of made-up
+   animals, people, shifts and money. Pick a role and click around; nothing is kept when
+   you close the black window, and your real records are never touched.
+
+
 1. PUT IT IN ITS OWN FOLDER
    Make a folder such as  Documents\Open Rescue  and move openrescue.exe into it.
    Your records will be saved in a "data" folder that appears next to it.
@@ -48,7 +54,8 @@ BACKUPS
 Open Rescue backs itself up every day and keeps the last 14 (Settings > Backups).
 Those backups are on this same computer, so if its disk dies they're gone too. Either:
 
-  - Download everything from Settings > Backups once a week and keep it somewhere safe, or
+  - Click "Download all your data" in Settings > Backups once a week and keep the zip
+    somewhere safe (it also has a spreadsheet of every list), or
   - Save the daily backups into OneDrive / Google Drive / Dropbox. Right-click your shortcut
     to openrescue.exe, choose Properties, and change "Target" to end with:
         -backup-dir "C:\Users\YOURNAME\OneDrive\Open Rescue backups"
@@ -66,4 +73,5 @@ The version you're running is shown at the bottom of the menu, and under Your ac
 
 GETTING HELP
 ------------
+Click the question mark at the top of any page for the guide.
 When reporting a problem, include the version from the About page and what you were doing.
