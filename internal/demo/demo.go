@@ -46,7 +46,11 @@ var (
 	petNames = []string{"Noodle", "Pickles", "Biscuit", "Mango", "Ziggy", "Pretzel", "Basil", "Olive", "Taco", "Nugget",
 		"Pebble", "Sprout", "Waffles", "Juniper", "Clover", "Fig", "Rex", "Luna", "Sunny", "Bean", "Kiwi", "Maple",
 		"Dumpling", "Ember", "Gizmo", "Hazel", "Indigo", "Jasper", "Koda", "Lentil", "Mochi", "Nacho", "Opal", "Pip",
-		"Quill", "Rosie", "Sushi", "Tofu", "Umber", "Velvet", "Wasabi", "Yuzu", "Zuko", "Cinder", "Dot", "Echo"}
+		"Quill", "Rosie", "Sushi", "Tofu", "Umber", "Velvet", "Wasabi", "Yuzu", "Zuko", "Cinder", "Dot", "Echo",
+		"Acorn", "Apollo", "Bramble", "Buttons", "Dill", "Domino", "Fern", "Freckles", "Ginger", "Goose",
+		"Iris", "Ivy", "Jelly", "Kelp", "Licorice", "Marble", "Miso", "Moss", "Nori", "Nutmeg", "Onyx", "Papaya", "Peanut",
+		"Pepper", "Pistachio", "Poppy", "Radish", "Ripley", "Rocket", "Saffron", "Sesame", "Smudge", "Spud", "Thistle",
+		"Toast", "Truffle", "Turnip", "Twig", "Vesper", "Walnut", "Wren", "Zinnia"}
 	payees = map[string][]string{
 		"Vet care":         {"Exotics Vet Clinic", "Lakeside Animal Hospital"},
 		"Food & feeders":   {"Rodent Pro", "Local feeder supplier", "Pet supply store"},
@@ -65,11 +69,28 @@ type seeder struct {
 	loc      *time.Location
 	animals  []int64 // every animal created; reads outside the transaction can't see them yet
 	existing []int64 // volunteers already on file before seeding
+
+	names   map[string]bool                 // names of animals still in care
+	carers  []int64                         // users who log care
+	traits  map[int64]map[string]int64      // trait IDs by species and library key
+	routine map[int64][]store.RecurringCare // recurring care by species
+	courses []int64                         // treatments created
 }
 
 func (s *seeder) pick(n int) int { return s.rng.IntN(n) }
 
 func (s *seeder) date(t time.Time) string { return t.In(s.loc).Format("2006-01-02") }
+
+// petName avoids the names of animals still in care, so no list shows the same name twice.
+func (s *seeder) petName() string {
+	start := s.pick(len(petNames))
+	for i := range petNames {
+		if n := petNames[(start+i)%len(petNames)]; !s.names[n] {
+			return n
+		}
+	}
+	return petNames[start]
+}
 
 func (s *seeder) person(tag string) (int64, string, error) {
 	p := store.Person{FirstName: firstNames[s.pick(len(firstNames))], LastName: lastNames[s.pick(len(lastNames))]}
@@ -111,11 +132,22 @@ func Seed(ctx context.Context, st *store.Store, now time.Time, seed uint64) erro
 	if err != nil {
 		return err
 	}
-	return st.InTx(ctx, func(tx *sql.Tx) error {
-		s := &seeder{ctx: ctx, st: st, tx: tx, rng: rand.New(rand.NewPCG(seed, seed^0x5eed)), now: now, loc: loc}
-		for _, p := range vols {
-			s.existing = append(s.existing, p.ID)
+	users, err := st.ListUsers(ctx)
+	if err != nil {
+		return err
+	}
+	s := &seeder{ctx: ctx, st: st, rng: rand.New(rand.NewPCG(seed, seed^0x5eed)), now: now, loc: loc,
+		names: map[string]bool{}, traits: map[int64]map[string]int64{}, routine: map[int64][]store.RecurringCare{}}
+	for _, p := range vols {
+		s.existing = append(s.existing, p.ID)
+	}
+	for _, u := range users {
+		if u.Role != store.RoleAdmin {
+			s.carers = append(s.carers, u.ID)
 		}
+	}
+	if err := st.InTx(ctx, func(tx *sql.Tx) error {
+		s.tx = tx
 		if org.Name == "" {
 			if err := st.SetSetting(ctx, tx, store.KeyOrgName, "Demo Reptile Rescue"); err != nil {
 				return err
@@ -125,7 +157,10 @@ func Seed(ctx context.Context, st *store.Store, now time.Time, seed uint64) erro
 			return err
 		}
 		return st.Audit(ctx, tx, now, 0, store.ActionCreate, "demo", 0, "Loaded demo data")
-	})
+	}); err != nil {
+		return err
+	}
+	return s.giveDoses()
 }
 
 func (s *seeder) run() error {
@@ -234,7 +269,7 @@ func (s *seeder) run() error {
 				continue
 			}
 			sp := species()
-			a := store.Animal{Name: petNames[s.pick(len(petNames))], SpeciesID: sp.ID, Sex: []string{"male", "female", "unknown"}[s.pick(3)],
+			a := store.Animal{Name: s.petName(), SpeciesID: sp.ID, Sex: []string{"male", "female", "unknown"}[s.pick(3)],
 				LifeStage: "adult", IntakeDate: s.date(in), IntakeType: []string{"owner_surrender", "owner_surrender", "stray", "transfer_in", "seized"}[s.pick(5)],
 				IntakeCondition: []string{"healthy", "healthy", "underweight", "sick", "unknown"}[s.pick(5)], Status: "quarantine"}
 			if s.pick(5) == 0 {
@@ -248,37 +283,21 @@ func (s *seeder) run() error {
 			if err := st.AddAnimalEvent(ctx, tx, id, "intake", "Intake", 0, in); err != nil {
 				return err
 			}
-			if err := s.outcome(id, sp, in, today, &inCare, partner, spots); err != nil {
+			if err := s.setLooks(id, sp); err != nil {
 				return err
+			}
+			before := len(inCare)
+			if err := s.outcome(kept{id: id, sp: sp, stage: a.LifeStage, in: in}, today, &inCare, partner, spots); err != nil {
+				return err
+			}
+			if len(inCare) > before {
+				s.names[a.Name] = true
 			}
 		}
 	}
 
-	// Recent feedings and weights for animals still in care, so Today has something to show.
-	for _, k := range inCare {
-		id, sp := k.id, k.sp
-		food := "Food"
-		if len(sp.FoodItems) > 0 {
-			food = sp.FoodItems[0]
-		}
-		for d := 2 + s.pick(12); d < 40; d += 7 + s.pick(7) {
-			at := s.now.AddDate(0, 0, -d)
-			kind := "fed"
-			if s.pick(8) == 0 {
-				kind = "refused"
-			}
-			if _, err := st.AddCareLog(ctx, tx, store.CareLog{AnimalID: id, Kind: kind, OccurredAt: at, FoodItem: food}, at); err != nil {
-				return err
-			}
-		}
-		w := 80 + s.pick(1500)
-		if r, ok := bodyWeight[sp.LibraryKey]; ok {
-			w = r[0] + s.pick(r[1]-r[0])
-		}
-		if _, err := st.AddCareLog(ctx, tx, store.CareLog{AnimalID: id, Kind: "weight", OccurredAt: s.now.AddDate(0, 0, -s.pick(20)),
-			WeightG: w}, s.now); err != nil {
-			return err
-		}
+	if err := s.careHistory(inCare); err != nil {
+		return err
 	}
 
 	if err := s.money(start, donors); err != nil {
@@ -287,15 +306,11 @@ func (s *seeder) run() error {
 	return s.shifts(start, volunteers)
 }
 
-// outcome decides what happened to an animal that came in on in.
-// kept is an animal still in care at the end of the demo history.
-type kept struct {
-	id int64
-	sp store.Species
-}
-
-func (s *seeder) outcome(id int64, sp store.Species, in time.Time, today string, inCare *[]kept, partner int64, spots map[string][]int64) error {
+// outcome decides what happened to an animal after it came in: it left, or it
+// is added to inCare.
+func (s *seeder) outcome(k kept, today string, inCare *[]kept, partner int64, spots map[string][]int64) error {
 	ctx, st, tx := s.ctx, s.st, s.tx
+	id, sp, in := k.id, k.sp, k.in
 	stay := 20 + s.pick(200)
 	out := in.AddDate(0, 0, stay)
 	roll := s.pick(100)
@@ -317,7 +332,8 @@ func (s *seeder) outcome(id int64, sp store.Species, in time.Time, today string,
 		if err := st.SetAnimalLocation(ctx, tx, id, spots[room][s.pick(len(spots[room]))], in); err != nil {
 			return err
 		}
-		*inCare = append(*inCare, kept{id, sp})
+		k.status = status
+		*inCare = append(*inCare, k)
 		return nil
 	}
 	date := s.date(out)

@@ -148,3 +148,8 @@ Set `GOTOOLCHAIN=local` in the shell. See gotcha 1.
     still listed in the morning. Assert on the specific item's ID, not on a name that later items share.
 17. **Animal list showed other animals' photos**: `/files/{id}` was cached `immutable`, but IDs get reused (each
     demo start, a deleted last row, a restored backup). Files are served `no-cache` + ETag; never cache them by URL.
+18. **Animals due tomorrow showed as "Due today"**, so a daily-fed animal stayed on the list after "Fed": counting days
+    with `int((hours + 12) / 24)` rounds toward zero and turns -1 into 0. Use `math.Round` for day differences.
+19. **Demo data is reseeded from the clock at every start**, so one good-looking run proves nothing. Rules for it go in
+    `internal/demo/care_test.go`, which checks several seeds and start times. Animals of a species share one photo, so
+    only add variants to `looks` that match it.

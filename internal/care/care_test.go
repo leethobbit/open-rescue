@@ -27,11 +27,45 @@ func TestDue(t *testing.T) {
 		{"overdue by 3", fed(11, 5, 8), 7, false, FeedOverdue, 3},
 		{"not yet", fed(11, 14, 8), 7, false, FeedUpcoming, 0},
 		{"across DST change", fed(10, 25, 12), 21, false, FeedDueToday, 0},
+		// Due tomorrow is not due today: a daily-fed animal must leave the list once it's fed.
+		{"daily, fed today", fed(11, 15, 8), 1, false, FeedUpcoming, 0},
+		{"every 10 days, fed 9 days ago", fed(11, 6, 8), 10, false, FeedUpcoming, 0},
+		{"due tomorrow across DST change", fed(10, 26, 12), 21, false, FeedUpcoming, 0},
+		{"overdue by 1", fed(11, 7, 8), 7, false, FeedOverdue, 1},
 	}
 	for _, c := range cases {
 		got := Due(c.lastFed, c.interval, c.brumating, now, ny)
 		if got.State != c.want || got.DaysOverdue != c.overdue {
 			t.Errorf("%s: got %+v, want %s overdue %d", c.name, got, c.want, c.overdue)
+		}
+	}
+}
+
+// Clock changes make some days 23 or 25 hours long; each still counts as one day.
+func TestDueAcrossClockChanges(t *testing.T) {
+	ny, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, start := range []time.Time{
+		time.Date(2026, 3, 1, 0, 0, 0, 0, ny),   // spring forward on Mar 8
+		time.Date(2026, 10, 25, 0, 0, 0, 0, ny), // fall back on Nov 1
+	} {
+		fed := start.Add(9 * time.Hour)
+		for day := 0; day < 14; day++ {
+			now := time.Date(start.Year(), start.Month(), start.Day()+day, 7, 0, 0, 0, ny)
+			got := Due(fed, 7, false, now, ny)
+			want, overdue := FeedUpcoming, 0
+			switch {
+			case day == 7:
+				want = FeedDueToday
+			case day > 7:
+				want, overdue = FeedOverdue, day-7
+			}
+			if got.State != want || got.DaysOverdue != overdue {
+				t.Errorf("fed %s, now %s: got %s overdue %d, want %s overdue %d", fed.Format("Jan 2"), now.Format("Jan 2"),
+					got.State, got.DaysOverdue, want, overdue)
+			}
 		}
 	}
 }

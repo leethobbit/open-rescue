@@ -4,6 +4,7 @@
 package care
 
 import (
+	"math"
 	"time"
 )
 
@@ -38,9 +39,12 @@ func midnight(t time.Time, loc *time.Location) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, loc)
 }
 
+// daysBetween counts whole days from midnight a to midnight b, negative when b
+// is earlier. It rounds, so a 23- or 25-hour daylight-saving day still counts
+// as one day. (Adding half a day and converting to int would not do: that
+// rounds toward zero and turns -1 into 0.)
 func daysBetween(a, b time.Time) int {
-	// Round, so a 23- or 25-hour daylight-saving day still counts as one day.
-	return int((b.Sub(a).Hours() + 12) / 24)
+	return int(math.Round(b.Sub(a).Hours() / 24))
 }
 
 // Due works out feeding status by calendar day in loc. lastFed is zero when
