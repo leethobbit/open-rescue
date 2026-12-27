@@ -62,8 +62,8 @@ freely licensed photo of their species from Wikimedia Commons; credits are in
 
 ## Running it
 
-**On a Windows PC (no Docker):** download `openrescue-vX.Y.Z-windows-amd64.zip`, unzip it into its own folder,
-and double-click `openrescue.exe`. Your browser opens to the setup page; enter the setup code shown in the black
+**On a Windows PC (no Docker):** download the Windows zip from the
+[latest release](https://github.com/leethobbit/open-rescue/releases/latest), unzip it into its own folder, and double-click `openrescue.exe`. Your browser opens to the setup page; enter the setup code shown in the black
 window. `START HERE.txt` in the zip walks through firewall, phones, starting with Windows, backups and updates.
 Your data is stored in a `data` folder next to the program.
 
