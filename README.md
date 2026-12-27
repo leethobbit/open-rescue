@@ -2,6 +2,8 @@
 
 Free, self-hostable record keeping for small animal rescues, **built exotics-first**.
 
+![Open Rescue in use: a volunteer's phone lists the animals that need feeding, one tap on "Fed" logs the meal, then an animal's page, a printable care sheet for adopters, and a donations chart](.github/images/hero.gif)
+
 Most shelter software is built around cats and dogs. Open Rescue starts from what reptile, amphibian and other
 exotic rescues actually track: each species' care needs, morphs and localities, feeding and shedding
 logs, and weight trends. A breed is just another kind of variant and a vaccine is just another recurring care
@@ -33,6 +35,17 @@ item, so the same model works for cats, dogs and small mammals too.
 Three roles: volunteers log care and see the calendar; staff also handle intake, medical, people and money; admins
 also see reports and settings. The in-app **Help** page (the question mark) is the user guide, trimmed to each
 person's role.
+
+## Screenshots
+
+| Today: what needs doing now | An animal's page and care log |
+|---|---|
+| ![The Today page: animals that need attention, medications due, and a feeding list with overdue animals first](.github/images/today.png) | ![A corn snake's page, with its photo, morph genes, and buttons to log feedings, sheds and weights, and its history](.github/images/animal.png) |
+| **Care sheet to print for adopters** | **Reports: donations by month** |
+| ![A printable care sheet with the animal's diet, recent meals and home setup](.github/images/care-sheet.png) | ![A bar chart of donations by month, compared with the year before](.github/images/donations.png) |
+
+These pictures show the built-in demo (next section), so every animal, person and amount is made up. Photo credits
+and licenses: [internal/demo/photos/CREDITS.txt](internal/demo/photos/CREDITS.txt).
 
 ## Try the demo
 
