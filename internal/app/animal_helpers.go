@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -97,7 +98,7 @@ func ago(stored string, now time.Time, tz string) string {
 	d0 := t.In(loc)
 	n0 := now.In(loc)
 	day := func(x time.Time) time.Time { return time.Date(x.Year(), x.Month(), x.Day(), 0, 0, 0, 0, loc) }
-	days := int(day(n0).Sub(day(d0)).Hours() / 24)
+	days := int(math.Round(day(n0).Sub(day(d0)).Hours() / 24)) // a clock-change day is 23 or 25 hours
 	switch {
 	case days < 0:
 		return d0.Format("Jan 2")
